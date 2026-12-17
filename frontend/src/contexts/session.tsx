@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { setAnalyticsToken } from '../lib/analytics.js';
 import { fetchSiteConfig } from '../adapters/site-config.js';
 import {
   ACCESS_TTL_MS,
@@ -87,6 +88,11 @@ export { refreshAccessToken, storedActiveRole, storeActiveRole } from '../lib/to
 
 export function SessionProvider({ children }: { children: ReactNode }): ReactNode {
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  // R278 — «الإحصائيات» counts a signed-in visit by its role: the statistics
+  // send the current token, and the server keeps the role, never the person.
+  useEffect(() => {
+    setAnalyticsToken(accessToken);
+  }, [accessToken]);
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<SessionState['status']>('loading');
   const [signInOffered, setSignInOffered] = useState<boolean | null>(null);

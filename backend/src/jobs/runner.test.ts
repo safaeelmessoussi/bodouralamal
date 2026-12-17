@@ -22,6 +22,7 @@ const CONFIG: AppConfig = {
   MINIO_ACCESS_KEY: 'unused',
   MINIO_SECRET_KEY: 'unused',
   RECORDING_STAGING_BUCKET: 'recordings-staging',
+  GEOIP_DB_PATH: '/tmp/geoip/test.mmdb',
   PUBLIC_BASE_URL: 'http://127.0.0.1',
   STORAGE_BASE_URL: 'http://127.0.0.1/storage',
   NODE_ENV: 'test',
@@ -105,6 +106,8 @@ describe('job runner startup readiness', () => {
       QUEUES.sessionRecordingIngest,
       // R167 §5 — a recording is never left to a delivery that may not happen.
       QUEUES.sessionRecordingReconcile,
+      // R278 — «الإحصائيات»: two years of detail, then monthly totals.
+      QUEUES.analyticsRetention,
     ]);
     expect(readiness.snapshot()).toEqual({
       state: 'ok',
@@ -150,8 +153,8 @@ describe('job runner startup readiness', () => {
     const firstWorker = boss.work.mock.invocationCallOrder[0];
     expect(sweepRead).toBeGreaterThan(lastQueueUpdate);
     expect(firstWorker).toBeGreaterThan(sweepRead ?? 0);
-    // …and R170 §10 adds the daily quarantine sweep.
-    expect(boss.schedule).toHaveBeenCalledTimes(11);
+    // …and R170 §10 adds the daily quarantine sweep, R278 the usage retention.
+    expect(boss.schedule).toHaveBeenCalledTimes(12);
     expect(boss.schedule).toHaveBeenCalledWith(
       QUEUES.sessionRecordingReconcile,
       '*/15 * * * *',
@@ -223,7 +226,7 @@ describe('job runner startup readiness', () => {
       // number is asserted rather than derived deliberately: readiness claiming
       // "all workers up" while counting a shorter catalogue is exactly the
       // failure this test exists for.
-      expected_workers: 14,
+      expected_workers: 15,
       registered_workers: 2,
       active_workers: 2,
     });

@@ -138,6 +138,15 @@ const envSchema = z.object({
    * secret in it.
    */
   RECORDING_STAGING_BUCKET: z.string().min(1).default('recordings-staging'),
+  /**
+   * R278 — the offline place database «الإحصائيات» reads a visitor's country
+   * and city from (DB-IP «IP to City Lite»). In production the API downloads
+   * it at start and refreshes it monthly (`analytics.retention`) into the
+   * container's own disk — public data, deliberately NOT a volume, so the
+   * recovery-point contract stays the four data volumes. Absent file: visits
+   * are recorded without a place.
+   */
+  GEOIP_DB_PATH: z.string().min(1).default('/tmp/geoip/dbip-city-lite.mmdb'),
   TZ: z.string().min(1).default('Africa/Casablanca'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['info', 'debug']).default('info'),
@@ -177,6 +186,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     'LIVEKIT_API_KEY',
     'LIVEKIT_API_SECRET',
     'RECORDING_STAGING_BUCKET',
+    'GEOIP_DB_PATH',
   ]) {
     if (isBlank(candidate[key])) delete candidate[key];
   }

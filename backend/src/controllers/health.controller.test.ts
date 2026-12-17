@@ -9,6 +9,7 @@ import { healthController } from './health.controller.js';
 
 const CONFIG = {
   RECORDING_STAGING_BUCKET: 'recordings-staging',
+  GEOIP_DB_PATH: '/tmp/geoip/test.mmdb',
 } as AppConfig;
 
 const READY: JobReadinessSnapshot = {

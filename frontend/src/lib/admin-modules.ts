@@ -559,6 +559,15 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     roles: SUPER_ONLY,
     status: 'ready',
   },
+  {
+    // R278 — «الإحصائيات»: how the platform is used, in totals. Appended last;
+    // the Owner orders the menu.
+    path: '/admin/statistics',
+    labelKey: 'admin.nav.statistics',
+    section: 'administration',
+    roles: SUPER_ONLY,
+    status: 'ready',
+  },
 ];
 
 /** Whether the session holds any of the roles a module requires (TD-2). */

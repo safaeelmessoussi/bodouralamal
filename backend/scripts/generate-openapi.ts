@@ -24,6 +24,7 @@ const SYNTHETIC_CONFIG: AppConfig = {
   PUBLIC_BASE_URL: 'http://127.0.0.1',
   STORAGE_BASE_URL: 'http://127.0.0.1/storage',
   RECORDING_STAGING_BUCKET: 'unused',
+  GEOIP_DB_PATH: '/nonexistent/geoip.mmdb',
   SUPER_ADMIN_EMAIL: 'unused@example.com',
   NODE_ENV: 'test',
   TZ: 'Africa/Casablanca',
@@ -407,6 +408,20 @@ const document = {
         'What is failing quietly',
         '**SRS Revision 169 §11 — the administrator\'s operational alert read** (TD-14/TD-16 required it; nothing provided it). Failed and late background jobs, in total and for the ten worst queues, and storage retirements that are pending, failed, late or of unknown copy state. **The definitions are the host monitor\'s own, verbatim** (`scripts/backup/check-readiness.sh`: the same tables, the same ten-minute grace), so the screen and the monitor cannot disagree. **Counts only**: no job payload, no error text, no storage key — a payload may carry ids of people, and an error may quote a request (TD-14). Queue NAMES are sent: they are the platform\'s own fixed vocabulary, never data. `host_checks: "not_visible_from_here"` is said rather than left blank: backup freshness and the certificate\'s expiry live on the host, which the API container deliberately cannot read. **Super Admin only**, asserted against live role rows — the counts span every branch.',
         { '200': '`{ jobs: { failed, late, queues[] }, storage_retirement: { pending, failed, late, copy_unknown }, host_checks, checked_at }`.', '401': ENVELOPE, '403': `${ENVELOPE} FORBIDDEN — not a Super Admin.` },
+      ),
+    },
+    '/analytics/events': {
+      post: op(
+        'What a page reports about its own visit',
+        '**SRS Revision 278 — «الإحصائيات»** (the Owner, 2026-12-17). Public: an anonymous visitor\'s use counts too; a bearer, when sent, says only in which CAPACITY (role) the visit is counted — no user id is stored (the Owner chose totals only). `{ visit_id, landing?: { path, referrer?, src? }, events[] ≤ 60: { kind: page_view|page_leave|click|search|play|open|download, path, query?, target?, duration_ms?, scroll_pct?, ago_ms? }, shown[] ≤ 10: { path, targets[] ≤ 300 } }`. `visit_id` is a random id the page keeps in `sessionStorage` (no cookie). Paths are stored as TEMPLATES (ids → `:id`, numbers → `:n`); a query keeps only the values that change what a page shows; a long run of digits in a component name becomes `#`. Country and city are resolved from the caller\'s address by an offline database at the visit; **the address is never stored**. Crawlers and link previews are dropped. Its own rate-limit zone at the edge. Always `204`: a page never waits on its statistics.',
+        { '204': 'Recorded (or dropped as a crawler).', '400': `${ENVELOPE} VALIDATION_FAILED — a malformed batch.`, '429': ENVELOPE },
+      ),
+    },
+    '/admin/statistics': {
+      get: op(
+        'How the platform is used, in totals',
+        '**SRS Revision 278 — «الإحصائيات», Super Admin only** (asserted against live role rows). `?from=YYYY-MM-DD&to=YYYY-MM-DD&audience=all|anonymous|signed_in|super_admin|admin|teacher|parent|student`. Totals for the period: `overview`, `daily`, `hours` (weekday × hour, Morocco time), `pages` (views, visits, time visible per view, depth read), `components` (visits it was SHOWN on, visits and clicks it was clicked — «never clicked» is shown-and-zero), `searches`, `content` (plays, opens, downloads by content), `countries`, `cities`, `devices`, `systems`, `browsers`, `sources`, `source_hosts`, `landing_pages`, `roles`, `branches`, `categories`, `levels`, `actions` (the audit log\'s writes by action, with the number of people — never who), `accounts` (per role: accounts, signed in within 7 / 30 days / the period, not in 12 months), and `monthly` (the totals a month leaves once its detail is two years old). **Nothing names a person.**',
+        { '200': '`{ data: { range, overview, daily[], hours[], pages[], components[], searches[], content[], countries[], cities[], devices[], systems[], browsers[], sources[], source_hosts[], landing_pages[], roles[], branches[], categories[], levels[], actions[], accounts[], monthly[] } }`.', '400': `${ENVELOPE} VALIDATION_FAILED — a malformed period, or \`PERIOD_REVERSED\`.`, '401': ENVELOPE, '403': `${ENVELOPE} FORBIDDEN — not a Super Admin.` },
       ),
     },
     '/profile/role-requests': {

@@ -110,6 +110,8 @@ describe('the registry matches §14.1', () => {
         '/admin/teachers',
         // R169 §11 — «حالة النظام», the operational alert read (TD-14/TD-16).
         '/admin/operations',
+        // R278 — «الإحصائيات», how the platform is used, in totals.
+        '/admin/statistics',
         // R52 — §14.1's Administration group gained the Trash node when the
         // Revision 6 deferral was superseded.
         '/admin/trash',
@@ -439,6 +441,8 @@ describe('§14.1 renders exactly the order the Document Owner specified (R105)',
     // R169 §11 — a NEW node, appended: R105's sequence is extended at its end,
     // never reinterpreted. The Owner may move it.
     '/admin/operations', // حالة النظام
+    // R278 — appended after it, the same way; the Owner may move it.
+    '/admin/statistics', // الإحصائيات
   ] as const;
 
   it('lists the main navigation in the Owner\'s exact sequence', () => {

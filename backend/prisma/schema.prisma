@@ -4656,3 +4656,114 @@ model TextTranslation {
   @@id([locale, source])
   @@map("text_translation")
 }
+
+/// **SRS Revision 278 — «الإحصائيات»: how the platform is used** (the Owner,
+/// 2026-12-17: «as much details as possible … to have a deep idea of the usage
+/// of the platform»). One row per VISIT: a browser tab's session, identified
+/// by a random id the page draws and keeps in `sessionStorage` — no cookie, no
+/// identifier that outlives the tab, no user id. The Owner chose TOTALS ONLY:
+/// nothing here says who a signed-in visitor was, only in which capacity.
+/// Country and city are resolved from the IP at the visit by an offline
+/// database on the platform's own server; **the IP itself is never stored**.
+/// Kept two years in detail, then only `AnalyticsMonthly` remains.
+model AnalyticsVisit {
+  id          String   @id @db.Uuid
+  startedAt   DateTime @default(now()) @map("started_at") @db.Timestamptz(6)
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  /// Morocco's calendar day the visit started on.
+  day         DateTime @db.Date
+  countryCode String?  @map("country_code") @db.VarChar(2)
+  country     String?  @db.VarChar(80)
+  city        String?  @db.VarChar(120)
+  /// `mobile` | `tablet` | `desktop`.
+  deviceType  String   @map("device_type") @db.VarChar(16)
+  os          String   @db.VarChar(32)
+  browser     String   @db.VarChar(32)
+  /// `direct` | `search` | `social` | `messaging` | `qr` | `internal` | `other`.
+  sourceKind  String   @map("source_kind") @db.VarChar(16)
+  /// The referring site's host (never its path or query), or null.
+  sourceHost  String?  @map("source_host") @db.VarChar(120)
+  landingPath String   @map("landing_path") @db.VarChar(200)
+  /// The capacity the visitor last worked in (`anonymous` until signed in).
+  role        String   @default("anonymous") @db.VarChar(16)
+  /// Where a signed-in visitor belongs — totals by branch, Category and Level,
+  /// never a person.
+  branchIds   String[] @map("branch_ids") @db.Uuid
+  categoryIds String[] @map("category_ids") @db.Uuid
+  levelIds    String[] @map("level_ids") @db.Uuid
+  pageViews   Int      @default(0) @map("page_views")
+
+  events AnalyticsEvent[]
+
+  @@index([day])
+  @@index([startedAt])
+  @@map("analytics_visit")
+}
+
+enum AnalyticsEventKind {
+  page_view
+  page_leave
+  click
+  search
+  play
+  open
+  download
+
+  @@map("analytics_event_kind")
+}
+
+/// R278 — one thing a visit did. `path` is the route TEMPLATE
+/// (`/admin/schedules/:id/sessions`), never an address carrying an id.
+model AnalyticsEvent {
+  id        BigInt             @id @default(autoincrement())
+  visitId   String             @map("visit_id") @db.Uuid
+  visit     AnalyticsVisit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  at        DateTime           @default(now()) @db.Timestamptz(6)
+  /// Morocco's calendar day, hour (0–23) and weekday (0 = Sunday) of `at`,
+  /// stored so totals by day and by hour need no SQL date arithmetic.
+  day       DateTime           @db.Date
+  hour      Int                @db.SmallInt
+  weekday   Int                @db.SmallInt
+  kind      AnalyticsEventKind
+  path      String             @db.VarChar(200)
+  /// The few query values that change what a page shows (a Surah, a view).
+  query     String?            @db.VarChar(200)
+  /// A component (click), a search term (search) or a content id (play, open,
+  /// download).
+  target    String?            @db.VarChar(160)
+  role      String             @default("anonymous") @db.VarChar(16)
+  /// page_leave: how long the page was VISIBLE, and how far it was scrolled.
+  durationMs Int?              @map("duration_ms")
+  scrollPct  Int?              @map("scroll_pct") @db.SmallInt
+
+  @@index([day, kind])
+  @@index([visitId])
+  @@map("analytics_event")
+}
+
+/// R278 — «what is never clicked»: on how many visits each component was
+/// SHOWN, per day. A click alone cannot say a thing was ignored; shown-and-
+/// never-clicked can. Counted per (day, page, component), not per visit row.
+model AnalyticsImpressionDaily {
+  day    DateTime @db.Date
+  path   String   @db.VarChar(200)
+  target String   @db.VarChar(160)
+  visits Int      @default(0)
+
+  @@id([day, path, target])
+  @@map("analytics_impression_daily")
+}
+
+/// R278 — what remains of a month once its detail is two years old: totals by
+/// one dimension at a time (`page`, `country`, `city`, `device`, `os`,
+/// `browser`, `source`, `role`, `click`, `search`, `play`, `shown`, `visits`).
+model AnalyticsMonthly {
+  month      DateTime @db.Date
+  dimension  String   @db.VarChar(16)
+  key        String   @db.VarChar(200)
+  count      Int
+  durationMs BigInt   @default(0) @map("duration_ms")
+
+  @@id([month, dimension, key])
+  @@map("analytics_monthly")
+}

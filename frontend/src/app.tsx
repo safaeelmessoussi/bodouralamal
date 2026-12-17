@@ -33,6 +33,7 @@ import { ResourcesPage } from './pages/resources.js';
 import './styles.css';
 import { registerServiceWorker } from './lib/install-app.js';
 import { loadMoroccoClock } from './lib/morocco-time.js';
+import { startAnalytics } from './lib/analytics.js';
 
 /**
  * Client entry (SRS §14.1, §16.1).
@@ -209,6 +210,8 @@ export function start(): void {
   // R167 §2 — Morocco's current offset, asked once; instants render with the
   // browser's own `Africa/Casablanca` until (and unless) it arrives.
   void loadMoroccoClock();
+  // R278 — «الإحصائيات»: this page reports its own visit (totals only).
+  startAnalytics();
   // R167 §4 — installable from the browser. The worker caches nothing.
   registerServiceWorker();
   createRoot(rootElement).render(

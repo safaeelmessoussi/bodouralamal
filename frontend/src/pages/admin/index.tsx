@@ -30,6 +30,7 @@ import { AcademicPeriodsPage } from './academic-periods.js';
 import { AssessmentsPage } from './assessments.js';
 import { SchedulingTypesPage } from './scheduling-types.js';
 import { OperationsPage } from './operations.js';
+import { StatisticsPage } from './statistics.js';
 import { TrashPage } from './trash.js';
 import { UsersPage } from './users.js';
 
@@ -81,6 +82,8 @@ export const IMPLEMENTED_ADMIN_PATHS: readonly string[] = [
   '/admin/trash',
   // R169 §11 — «حالة النظام»: what is failing quietly. Super Admin only.
   '/admin/operations',
+  // R278 — «الإحصائيات». Super Admin only.
+  '/admin/statistics',
   '/superadmin/hijri-calendar',
   '/superadmin/settings',
 ];
@@ -259,6 +262,8 @@ export function AdminRouter(): ReactNode {
       return <TrashPage />;
     case '/admin/operations':
       return <OperationsPage />;
+    case '/admin/statistics':
+      return <StatisticsPage />;
     case '/superadmin/hijri-calendar':
       return <HijriCalendarPage />;
     case '/superadmin/settings':

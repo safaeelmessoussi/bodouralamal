@@ -6,6 +6,7 @@ import {
   fetchContentUrl,
   type ContentItem,
 } from '../../adapters/content.js';
+import { trackUsage } from '../../lib/analytics.js';
 import { formatDate } from '../../lib/format-date.js';
 import { occurrenceHref } from '../../lib/occurrence-link.js';
 import { t } from '../../i18n/index.js';
@@ -98,6 +99,8 @@ export function ContentPreviewDialog({
         // and a refusal is indistinguishable from a missing item by design, so
         // this renders "not available" rather than a broken player.
         setLoad(url ? { kind: 'ready', url } : { kind: 'unavailable' });
+        // R278 — «الإحصائيات»: a file opened (by its id; never who opened it).
+        if (url) trackUsage('open', item.id);
       } catch {
         if (!cancelled) setLoad({ kind: 'error' });
       }
@@ -157,6 +160,7 @@ export function ContentPreviewDialog({
                 disabled={downloading}
                 onClick={() => {
                   setDownloading(true);
+                  trackUsage('download', item.id);
                   void fetchContentUrl(item.id, accessToken, activeChildId, 'attachment')
                     .then((url) => {
                       if (url) window.open(url, '_blank', 'noopener,noreferrer');
@@ -207,14 +211,14 @@ function PreviewSurface({ item, url, onError }: { item: ContentItem; url: string
       return <iframe className="preview__pdf" src={url} title={item.title} />;
     case 'video':
       return (
-        <video className="preview__video" controls preload="metadata" onError={onError}>
+        <video className="preview__video" controls preload="metadata" onError={onError} data-content-id={item.id}>
           <source src={url} type={item.mime_type} onError={onError} />
           {t('content.previewUnsupported')}
         </video>
       );
     case 'audio':
       return (
-        <audio className="preview__audio" controls preload="metadata" onError={onError}>
+        <audio className="preview__audio" controls preload="metadata" onError={onError} data-content-id={item.id}>
           <source src={url} type={item.mime_type} onError={onError} />
           {t('content.previewUnsupported')}
         </audio>

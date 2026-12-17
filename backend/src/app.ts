@@ -1,5 +1,6 @@
 import express, { type Express, type Request, type Response } from 'express';
 import * as notifications from './controllers/notification.controller.js';
+import * as analytics from './controllers/analytics.controller.js';
 
 import * as auth from './controllers/auth.controller.js';
 import * as selfManagedClaims from './controllers/self-managed-claim.controller.js';
@@ -358,6 +359,11 @@ export function createApp(
   // credential reorders the result (own branch → Global → other branches, §5.2)
   // and never unlocks anything. An invalid token is ignored rather than refused,
   // so this endpoint never answers 401.
+  // R278 — «الإحصائيات»: what each page reports about its own visit. Public,
+  // because an anonymous visitor's use counts too; a signed-in visitor's token
+  // only says in which capacity (totals only — no user id is stored).
+  api.post('/analytics/events', optionalAuthenticate(config), analytics.record(prisma, config));
+
   api.get('/library', optionalAuthenticate(config), libraryCtl.list(prisma, storage));
   // Public files have the same anonymous reader as their library metadata.
   // The service retains TD-12 freshness and child-context checks for private
@@ -396,6 +402,8 @@ export function createApp(
   // R169 §11 — the administrator's operational alert read: counts of failed and
   // late jobs and unfinished storage retirements. Super Admin only.
   guarded.get('/admin/operations/status', operations.status(prisma));
+  // R278 — «الإحصائيات», Super Admin only.
+  guarded.get('/admin/statistics', analytics.statistics(prisma));
   guarded.get('/admin/trash', trash.list(prisma));
   guarded.post('/admin/trash/:id/restore', trash.restore(prisma));
   // R59.1 — the permanent delete Revision 52 forbade until a revision existed.

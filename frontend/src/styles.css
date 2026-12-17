@@ -105,6 +105,9 @@
 /* The shared meter (rule C). Standalone — it extends nothing, so its position
  * in this list carries no dependency. */
 @import './styles/components/progress.css';
+/* R278 — «الإحصائيات». After forms.css and calendar.css: it extends their
+ * `.details` tiles and `.datatable__toolbar`. */
+@import './styles/components/statistics.css';
 /* The shared person QR (R96). Standalone — extends nothing. */
 @import './styles/components/user-qr.css';
 @import './styles/components/certificate.css';

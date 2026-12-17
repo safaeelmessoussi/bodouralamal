@@ -1,0 +1,178 @@
+/* R278 — «الإحصائيات». Bars, the day-by-day columns and the hour grid are
+   plain boxes sized by the page; every colour is a semantic token. */
+
+.stats {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.stats__filters {
+  margin-block-end: var(--space-4);
+}
+
+.stats__section > h2 {
+  margin-block-end: var(--space-2);
+}
+
+.details.stats__tiles {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.stats__tile dd:first-of-type {
+  font-size: var(--font-size-xl);
+}
+
+.stats__hint {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+}
+
+.stats__path {
+  font-size: var(--font-size-xs);
+}
+
+.stats__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  margin-block: var(--space-4);
+}
+
+/* ── bars ─────────────────────────────────────────────────────────────── */
+
+.stats__bars {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats__bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stats__bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats__bar-track {
+  display: block;
+  block-size: 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.stats__bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+
+.stats__bar-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── day by day ───────────────────────────────────────────────────────── */
+
+.stats__daily {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 10rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  overflow-x: auto;
+}
+
+.stats__day {
+  display: flex;
+  flex: 1 0 0.35rem;
+  align-items: flex-end;
+  block-size: 100%;
+}
+
+.stats__day-fill {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  inline-size: 100%;
+  min-block-size: 1px;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: var(--color-primary-line);
+}
+
+.stats__day-signed {
+  display: block;
+  inline-size: 100%;
+  background: var(--color-primary-strong);
+}
+
+.stats__more {
+  margin-block-start: var(--space-3);
+}
+
+.stats__more > summary {
+  cursor: pointer;
+  color: var(--color-primary);
+}
+
+/* ── weekday × hour ───────────────────────────────────────────────────── */
+
+.stats__hours {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  font-size: var(--font-size-xs);
+  overflow-x: auto;
+  direction: ltr;
+}
+
+.stats__hour-row {
+  display: contents;
+}
+
+.stats__weekday {
+  direction: rtl;
+  text-align: end;
+  padding-inline-end: var(--space-1);
+}
+
+.stats__hour-label {
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.stats__hour {
+  aspect-ratio: 1;
+  min-inline-size: 0.6rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+}
+
+.stats__hour--1 { background: var(--color-primary-faint); }
+.stats__hour--2 { background: var(--color-primary-soft); }
+.stats__hour--3 { background: var(--color-primary-line); }
+.stats__hour--4 { background: var(--color-primary-strong); }
+
+.stats__credit {
+  margin-block-start: var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 44rem) {
+  .stats__bar-row {
+    grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto;
+  }
+}

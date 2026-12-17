@@ -36,6 +36,7 @@ Five attempts (initial + four retries, exponential backoff), then dead-letter wi
 | application / rejected-registration retention | — | daily cron | in `jobs/runner.ts` |
 | `session-recording-ingest` | verified provider completion callback (R99, ratified R100) | on demand | singleton per recording; `session_recording.educational_content_id` UNIQUE |
 | `session-recording-reconcile` | — | every 15 minutes (R167 §5), no zone | deletes nothing; re-queues indefinitely |
+| `analytics.retention` | — | daily cron (SRS R278) | «الإحصائيات»: months whose detail is older than two years become `analytics_monthly` totals, then that detail is deleted; on production tiers also refreshes the offline place database (missing or older than 32 days) |
 
 - Post-MVP (`import.csv`, `export.csv`, `grade.recalculate`) join with their features.
 - All nine daily crons pass `tz: config.TZ` (`Africa/Casablanca`); pg-boss otherwise defaults to UTC. B8's host backup timer is deliberately UTC.

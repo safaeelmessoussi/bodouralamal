@@ -6,6 +6,7 @@ import { createBoss, startJobRunner, stopJobRunner } from './jobs/runner.js';
 import { JobRunnerReadiness } from './jobs/readiness.js';
 import { loadConfig } from './lib/config.js';
 import { createPrismaClient } from './lib/prisma.js';
+import { refreshPlaceDatabase } from './lib/geoip-refresh.js';
 
 const config = loadConfig();
 const prisma = createPrismaClient(config.DATABASE_URL);
@@ -22,6 +23,13 @@ function log(message: string, detail: Record<string, unknown> = {}): void {
 const server = app.listen(config.PORT, () => {
   log('api listening', { port: config.PORT, node_env: config.NODE_ENV });
 });
+
+// R278 — the place database of «الإحصائيات» lives on the container's own disk,
+// so a new container fetches it once at start (production tiers only; a
+// development stack records visits without a place). Never blocks serving.
+if (config.NODE_ENV === 'production') {
+  void refreshPlaceDatabase(config.GEOIP_DB_PATH).then((outcome) => log('place database', { outcome }));
+}
 
 // R-3: pg-boss workers run inside the API container, keeping the VPS container
 // count and memory footprint low (§3.1).

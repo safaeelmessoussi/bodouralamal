@@ -17,6 +17,7 @@ const CONFIG: AppConfig = {
   MINIO_ACCESS_KEY: 'unused',
   MINIO_SECRET_KEY: 'unused',
   RECORDING_STAGING_BUCKET: 'recordings-staging',
+  GEOIP_DB_PATH: '/tmp/geoip/test.mmdb',
   PUBLIC_BASE_URL: 'https://example.test',
   STORAGE_BASE_URL: 'https://example.test/storage',
   NODE_ENV: 'test',

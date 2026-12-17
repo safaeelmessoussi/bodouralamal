@@ -1586,6 +1586,98 @@
         }
       }
     },
+    "/analytics/events": {
+      "post": {
+        "summary": "What a page reports about its own visit",
+        "description": "**SRS Revision 278 — «الإحصائيات»** (the Owner, 2026-12-17). Public: an anonymous visitor's use counts too; a bearer, when sent, says only in which CAPACITY (role) the visit is counted — no user id is stored (the Owner chose totals only). `{ visit_id, landing?: { path, referrer?, src? }, events[] ≤ 60: { kind: page_view|page_leave|click|search|play|open|download, path, query?, target?, duration_ms?, scroll_pct?, ago_ms? }, shown[] ≤ 10: { path, targets[] ≤ 300 } }`. `visit_id` is a random id the page keeps in `sessionStorage` (no cookie). Paths are stored as TEMPLATES (ids → `:id`, numbers → `:n`); a query keeps only the values that change what a page shows; a long run of digits in a component name becomes `#`. Country and city are resolved from the caller's address by an offline database at the visit; **the address is never stored**. Crawlers and link previews are dropped. Its own rate-limit zone at the edge. Always `204`: a page never waits on its statistics.",
+        "responses": {
+          "204": {
+            "description": "Recorded (or dropped as a crawler)."
+          },
+          "400": {
+            "description": "Error envelope (TD-3.8). VALIDATION_FAILED — a malformed batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error envelope (TD-3.8).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error envelope (TD-3.8). INTERNAL — unexpected server fault; details are never leaked to the client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/statistics": {
+      "get": {
+        "summary": "How the platform is used, in totals",
+        "description": "**SRS Revision 278 — «الإحصائيات», Super Admin only** (asserted against live role rows). `?from=YYYY-MM-DD&to=YYYY-MM-DD&audience=all|anonymous|signed_in|super_admin|admin|teacher|parent|student`. Totals for the period: `overview`, `daily`, `hours` (weekday × hour, Morocco time), `pages` (views, visits, time visible per view, depth read), `components` (visits it was SHOWN on, visits and clicks it was clicked — «never clicked» is shown-and-zero), `searches`, `content` (plays, opens, downloads by content), `countries`, `cities`, `devices`, `systems`, `browsers`, `sources`, `source_hosts`, `landing_pages`, `roles`, `branches`, `categories`, `levels`, `actions` (the audit log's writes by action, with the number of people — never who), `accounts` (per role: accounts, signed in within 7 / 30 days / the period, not in 12 months), and `monthly` (the totals a month leaves once its detail is two years old). **Nothing names a person.**",
+        "responses": {
+          "200": {
+            "description": "`{ data: { range, overview, daily[], hours[], pages[], components[], searches[], content[], countries[], cities[], devices[], systems[], browsers[], sources[], source_hosts[], landing_pages[], roles[], branches[], categories[], levels[], actions[], accounts[], monthly[] } }`."
+          },
+          "400": {
+            "description": "Error envelope (TD-3.8). VALIDATION_FAILED — a malformed period, or `PERIOD_REVERSED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope (TD-3.8).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error envelope (TD-3.8). FORBIDDEN — not a Super Admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error envelope (TD-3.8). INTERNAL — unexpected server fault; details are never leaked to the client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/profile/role-requests": {
       "get": {
         "summary": "My role requests, and what I may still ask for",

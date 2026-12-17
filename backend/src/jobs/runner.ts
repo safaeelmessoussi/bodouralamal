@@ -26,6 +26,8 @@ import {
   purgeElapsedRejectedRegistrations,
 } from '../services/application-retention.service.js';
 import { purgeExpiredEntries } from '../services/trash.service.js';
+import { applyUsageRetention } from '../services/analytics.service.js';
+import { refreshPlaceDatabase } from '../lib/geoip-refresh.js';
 import { executeRetirement } from '../services/storage-retirement.service.js';
 import {
   importLegacyRetirement,
@@ -146,6 +148,11 @@ export const QUEUES = {
    * through the door a verified callback uses.
    */
   sessionRecordingReconcile: 'session-recording-reconcile',
+  /**
+   * R278 — «الإحصائيات»: two years of detail, then monthly totals (the Owner,
+   * 2026-12-17); and the offline place database kept current (monthly).
+   */
+  analyticsRetention: 'analytics.retention',
 } as const;
 
 /** Daily, small hours local time. TZ is pinned to Africa/Casablanca (TD-11). */
@@ -229,6 +236,8 @@ export function createWorkerCatalog(
   /** `null` where online classes are not configured (TD-13): the reconciler
    *  then still re-queues imports and still trusts a staged file. */
   provider: OnlineClassProvider | null = null,
+  /** R278 — where the place database lives; `null` skips its refresh (tests). */
+  placeDatabasePath: string | null = null,
 ): readonly WorkerDefinition[] {
   return [
     {
@@ -517,6 +526,15 @@ export function createWorkerCatalog(
         log(QUEUES.sessionRecordingReconcile, { ...outcome });
       },
     },
+    {
+      name: QUEUES.analyticsRetention,
+      handler: async () => {
+        const rolled = await applyUsageRetention(prisma, new Date());
+        // Counts only (TD-14).
+        const place = placeDatabasePath === null ? 'skipped' : await refreshPlaceDatabase(placeDatabasePath);
+        log(QUEUES.analyticsRetention, { months_rolled: rolled.months, visits_deleted: rolled.visits, place_database: place });
+      },
+    },
   ];
 }
 
@@ -540,7 +558,7 @@ export async function startJobRunner(
         `${JSON.stringify({ time: new Date().toISOString(), level: 'info', job: queue, ...detail })}\n`,
       );
     };
-    const workers = createWorkerCatalog(prisma, storage, log, createOnlineClassProvider(config));
+    const workers = createWorkerCatalog(prisma, storage, log, createOnlineClassProvider(config), config.NODE_ENV === 'production' ? config.GEOIP_DB_PATH : null);
 
     readiness.starting(workers.map((worker) => worker.name));
     await boss.start();
@@ -586,6 +604,7 @@ export async function startJobRunner(
     // Trash by age. pg-boss retry exhaustion cannot erase the domain backlog.
     await boss.schedule(QUEUES.contentQuarantinePurge, DAILY_AT_0330, { operation: 'reconcile' }, dailyOptions);
     await boss.schedule(QUEUES.sessionRecordingReconcile, EVERY_15_MINUTES, {}, dailyOptions);
+    await boss.schedule(QUEUES.analyticsRetention, DAILY_AT_0330, {}, dailyOptions);
 
     /**
      * **A schedule the code no longer owns is RETIRED, not left to fire**

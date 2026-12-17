@@ -910,6 +910,7 @@ export function AudioTrack({
         {state === 'ready' && url ? (
           <audio
             ref={audioRef}
+            data-content-id={item.id}
             preload={direct && !warm ? 'none' : 'metadata'}
             src={url}
             onPlay={(event) => {

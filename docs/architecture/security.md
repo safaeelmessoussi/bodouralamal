@@ -40,6 +40,10 @@ Records about children for a Moroccan charity, not a financial target.
 - Tokens: no PII beyond the [JWT claims](identity-and-access.md#jwt-claims); no email; the active child is never a claim.
 - Rejected: `RefreshToken` omits `created_by_ip` and `user_agent_hash` (personal data on minors, no consumer, no retention rule; a UA hash breaks browser upgrades).
 
+### Usage statistics (SRS R278)
+
+`POST /analytics/events` is public and stores **no user id and no IP**: the caller's address is turned into a country and city by an offline database (DB-IP City Lite, read from disk, refreshed monthly from `download.db-ip.com` — the only outbound call, and it sends nothing about visitors) and discarded. A bearer, when sent, contributes only the visit's role and its branch / Category / Level ids. Paths are stored as templates, a query keeps an allow-list of keys, and digit runs of five or more in a label or search become `#`. A visit id lives in the tab's `sessionStorage`; there is no cookie. The endpoint has its own edge zone (`analytics_zone`, 240 r/min/IP) so it never spends the general API burst. `GET /admin/statistics` is Super Admin only, re-checked against live roles.
+
 ### On public surfaces
 
 - Public display identity invariant (SRS §7, §20 rule 21): the backend resolves the chosen public name, else the full name, as `display_name`; clients render verbatim, never implement the fallback, never receive both inputs.

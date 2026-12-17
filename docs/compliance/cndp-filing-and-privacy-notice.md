@@ -42,6 +42,7 @@ The form asks, in order: controller, processing, data, people, recipients, reten
 | Famille | lien tutrice/tuteur ↔ enfant, réponse de la tutrice/du tuteur sur la diffusion image/voix de l'enfant | tutrices/tuteurs, enfants |
 | Encadrement | préférences d'encadrement (présentiel/à distance, établissements), disponibilités, affectations aux cours | enseignantes, personnel |
 | Contenus et enregistrements | fichiers pédagogiques déposés par le personnel ; enregistrements de cours (voix de l'enseignante expliquant la leçon ; vidéo hors périmètre actuel) ; un signal interne « une bénéficiaire de l'audience n'a pas de consentement de diffusion » (avertissement au personnel, R170 §3) | enseignantes ; audience des cours |
+| Statistiques d'usage (SRS R278) | par visite d'un onglet : pages ouvertes (modèle d'adresse, sans identifiant), durée d'affichage et défilement, éléments affichés et cliqués, recherches tapées, contenus lus/ouverts/téléchargés, type d'appareil, système, navigateur, site d'origine, **pays et ville déduits de l'adresse IP au moment de la visite — l'adresse IP n'est pas conservée** ; pour une personne connectée, seulement son rôle et les identifiants de son établissement, de sa catégorie et de son niveau — **aucun identifiant de personne** ; aucun cookie | tous les visiteurs, connectés ou non |
 | Sécurité et traçabilité | sessions de connexion, journal d'audit (qui a fait quoi, quand — identifiants structurels, jamais de texte libre nominatif), versions du texte de consentement acceptées, motifs de refus d'une demande (internes ; partagés avec la personne uniquement sur décision explicite de l'administration, R170 §11) | toutes |
 
 **Données sensibles :** aucune donnée de santé, de situation familiale ou d'adresse du domicile
@@ -67,6 +68,7 @@ convictions religieuses : `LEGAL/CNDP CONFIRMATION` sur la qualification (voir l
 | Demande d'inscription refusée / jamais traitée | **12 mois** à compter du refus / du dépôt | §4.10a |
 | Tout enregistrement supprimé (corbeille) | **7 jours**, puis destruction | R133 |
 | Ancienne version d'un fichier remplacé | quarantaine, destruction automatique après **90 jours** | R170 §10 |
+| Statistiques d'usage, détail par visite | **2 ans**, puis seuls des totaux mensuels anonymes subsistent | R278 |
 | Journaux d'authentification | **12 mois** | TD-8 / security handbook |
 | Journal d'audit métier et preuves de consentement | conservés avec le dossier ; les preuves de consentement survivent à la suppression du compte | TD-8, R119 |
 | Données partagées (cours, examens, contenus du personnel, dossiers d'autres personnes) | non supprimées par la suppression d'un compte | R133 (4) |
@@ -181,3 +183,4 @@ To be reviewed, completed where `[…]` appears, and activated by the Owner as a
 3. `LEGAL/CNDP CONFIRMATION`: F211 vs F112, Article 12 exemption, F115, F118 (Google), qualification of Quran-progress data; the adviser reads Part A as prepared answers.
 4. The Owner activates Part B as the `privacy` `LegalDocument`, reconciles the registration `LegalConsentText` with the [draft paragraphs](../development/personal-data-map.md#the-draft-paragraphs), then verifies anonymous rendering at `/privacy` on Staging.
 5. Only then: assemble the packet privately and file. This task filed nothing.
+6. `[OWNER INPUT]` (R278): Part B's Arabic notice does not yet mention the usage statistics; the Owner words the paragraph (what is counted, country and city from the address which is not kept, no cookie, two years then monthly totals) before the notice is activated.
