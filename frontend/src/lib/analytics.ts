@@ -48,6 +48,12 @@ let currentPath = '';
 let visibleSince = 0;
 let visibleMs = 0;
 let maxScroll = 0;
+/**
+ * Where this page was ARRIVED at, read when it loads: a page may rewrite its
+ * own address before the first batch leaves (the calendar's filters do), and
+ * the poster's `src=qr` would go with it.
+ */
+let arrival: { path: string; referrer: string | null; src: string | null } | null = null;
 
 /** The session's current access token, so a visit is counted by its role. */
 export function setAnalyticsToken(value: string | null): void {
@@ -217,10 +223,10 @@ function flush(): void {
     ...(landed
       ? {}
       : {
-          landing: {
+          landing: arrival ?? {
             path: window.location.pathname,
             referrer: document.referrer || null,
-            src: new URLSearchParams(window.location.search).get('src'),
+            src: null,
           },
         }),
     events: events.map(({ at, ...e }) => ({ ...e, ago_ms: Math.min(Math.max(now - at, 0), 600_000) })),
@@ -304,6 +310,11 @@ const lastSearch = new WeakMap<Element, string>();
 export function startAnalytics(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
+  arrival = {
+    path: window.location.pathname,
+    referrer: document.referrer || null,
+    src: new URLSearchParams(window.location.search).get('src'),
+  };
   try {
     const raw = storage()?.getItem(SHOWN_KEY);
     if (raw) sentShown = new Set(JSON.parse(raw) as string[]);

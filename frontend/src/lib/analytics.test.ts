@@ -68,4 +68,10 @@ describe('R278 — the statistics never get in the way', () => {
     expect(SOURCE).not.toMatch(/document\.cookie/);
     expect(SOURCE).not.toMatch(/localStorage/);
   });
+
+  it('reads where the visit arrived from when the page loads, before a page can rewrite its address', () => {
+    const start = SOURCE.slice(SOURCE.indexOf('export function startAnalytics'));
+    expect(start.indexOf("get('src')")).toBeGreaterThan(-1);
+    expect(start.indexOf("get('src')")).toBeLessThan(start.indexOf('view();'));
+  });
 });

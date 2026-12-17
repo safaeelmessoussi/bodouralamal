@@ -1,7 +1,8 @@
 /**
  * **R278 — «الإحصائيات»**, through the real screens.
  *
- * 1. An anonymous visitor (on a phone's browser) opens the landing page, goes
+ * 1. An anonymous visitor (on a phone's browser) arrives by the poster's QR
+ *    code (`/?src=qr`) on the landing page, goes
  *    to «الجدول الزمني» by its link, then «المحتوى التعليمي» «حسب المستوى»,
  *    types a search, and leaves.
  * 2. The Super Admin opens «الإحصائيات» for today: the visit, its pages, the
@@ -50,7 +51,8 @@ await visitor.send('Network.clearBrowserCookies');
 await visitor.send('Network.setUserAgentOverride', {
   userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
 });
-await visitor.go('/', 'main');
+// Arriving as the association's poster sends people: `?src=qr`.
+await visitor.go('/?src=qr', 'main');
 const clicked = await visitor.evaluate(`(() => {
   const link = [...document.querySelectorAll('a[href="/calendar"]')].find((a) => a.getClientRects().length > 0);
   if (!link) return null;
@@ -92,6 +94,7 @@ const report = await admin.evaluate(`(() => {
     components: rows('components'),
     searches: rows('searches'),
     sections: [...document.querySelectorAll('.stats__section h2')].map((h) => h.textContent.trim()),
+    sources: [...(section('sources')?.querySelectorAll('.stats__bar-name') ?? [])].map((n) => n.textContent.trim()),
   };
 })()`);
 check('today counts at least one visit', report.visits >= 1, String(report.visits));
@@ -102,6 +105,7 @@ check('the link followed is counted as clicked',
   report.components.some((r) => r.includes('رابط') && r.includes(String(clicked)) && !/\\s0\\s+[0-9]+\\s0%/.test(r)),
   JSON.stringify(report.components.filter((r) => r.includes(String(clicked)))));
 check('components shown and never clicked are listed too', report.components.some((r) => /0%$/.test(r.trim())), String(report.components.length));
+check('the poster\'s scan is counted as «رمز QR»', report.sources.includes('رمز QR'), JSON.stringify(report.sources));
 check('the search typed is listed', report.searches.some((r) => r.includes(TERM)), JSON.stringify(report.searches.slice(0, 5)));
 check('every section is there',
   ['نظرة عامة', 'الزيارات يومًا بيوم', 'أوقات الاستعمال', 'الصفحات', 'عمليات البحث', 'من أين', 'الأجهزة', 'مصادر الزيارات', 'المستخدمون، بالمجاميع', 'ما أُنجز في المنصة'].every((h) => report.sections.some((s) => s.startsWith(h))),
