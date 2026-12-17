@@ -226,7 +226,7 @@ function DailyChart({ daily, from, to }: { daily: Statistics['daily']; from: str
   for (let d = new Date(`${from}T00:00:00`); toIsoDate(d) <= to && days.length < 400; d = addDays(d, 1)) days.push(toIsoDate(d));
   const max = Math.max(1, ...daily.map((d) => d.visits));
   return (
-    <div className="stats__daily" role="img" aria-label={t('admin.statistics.dailyChart')}>
+    <div className="stats__daily" role="img" aria-label={t('admin.statistics.dailyChart')} tabIndex={0}>
       {days.map((day) => {
         const row = byDay.get(day);
         const visits = row?.visits ?? 0;
@@ -255,7 +255,7 @@ function HourGrid({ hours }: { hours: Statistics['hours'] }): ReactNode {
   const busiest = [...hours].sort((a, b) => b.page_views - a.page_views).slice(0, 3);
   return (
     <>
-      <div className="stats__hours" role="img" aria-label={t('admin.statistics.hoursChart')}>
+      <div className="stats__hours" role="img" aria-label={t('admin.statistics.hoursChart')} tabIndex={0}>
         <span />
         {Array.from({ length: 24 }, (_, h) => (
           <span key={`h${h}`} className="stats__hour-label">

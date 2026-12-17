@@ -664,3 +664,9 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - `User.excluded_from_statistics` (migration r278 exclusion); `PUT /admin/statistics/exclusion` (Super Admin, audited `statistics.exclusion_set`); `recordUsage` records nothing for an excluded bearer (cached a minute, cleared on change); `GET /admin/statistics` returns `viewer_excluded`.
 - The tracker's one `localStorage` key, `bodour.statistics.excluded`, stops a device reporting signed in or not; «زياراتي» on «الإحصائيات» sets both halves (once per device) and undoes them.
 - Verified: integration `analytics` + `pending-denial.http` 262/262; backend 406, frontend 1758, lints, tsc, guards, OpenAPI; `verify-statistics` 17/17.
+
+## 2026-12-17 — SRS Revision 279: contrast, the accessibility pass, library tab addresses
+- Calendar dates use `--color-*-ink` (titles, day numbers, day dialog); inks darkened (`#9a5a05`, `#5d7118`: ≥4.5:1 on the pale greens); chip details 88%, time 85%, «عن بُعد» full strength. design-system.md records the reversed decision.
+- Date picker: «مطلوب» as visually hidden words (`aria-required` is not allowed on a button); statistics chart scroll areas `tabIndex=0`.
+- `ModeTabs`: a tab switch builds its URL from the path alone (+ `view`) — `?surah=19&view=categories` came from the previous tab.
+- New `verify-accessibility` (48 pages × 2 widths; keyboard; dialog by keyboard): 122/122 with axe-core 4.10 from a scratch directory. Frontend 1759, lint, tsc, build; guards.

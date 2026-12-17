@@ -71,8 +71,10 @@
      detail. */
   --brand-logo-orange: #f39200;
   --brand-logo-green: #8dc63f;
-  --brand-logo-orange-ink: #a86206;
-  --brand-logo-green-ink: #64791a;
+  /* Darkened 2026-12-17 (accessibility audit): #a86206 / #64791a read 4.37 and
+     4.49:1 on the pale greens behind them; body text needs 4.5:1. Same hues. */
+  --brand-logo-orange-ink: #9a5a05;
+  --brand-logo-green-ink: #5d7118;
 
   /* Neutrals, biased mint so nothing reads as unconsidered grey. Measured on
      white: 900 16.9 · 700 10.1 · 600 5.7 (the floor for small text). */

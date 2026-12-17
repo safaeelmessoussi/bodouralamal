@@ -46,7 +46,9 @@ describe('the closed control', () => {
 
   it('marks itself required and disabled exactly as asked', () => {
     const required = renderToStaticMarkup(<DatePicker value="" onChange={() => {}} required />);
-    expect(required).toContain('aria-required="true"');
+    // Words, not `aria-required` (not allowed on a button).
+    expect(required).toContain('<span class="visually-hidden"> — هذا الحقل مطلوب.</span>');
+    expect(required).not.toContain('aria-required');
 
     const disabled = renderToStaticMarkup(<DatePicker value="" onChange={() => {}} disabled />);
     expect(disabled).toContain('disabled=""');
@@ -76,7 +78,7 @@ describe('DateField — the labelled wrapper every form uses', () => {
       <DateField label="تاريخ الميلاد" value="" onChange={() => {}} required />,
     );
     expect(html).toContain('field__required');
-    expect(html).toContain('aria-required="true"');
+    expect(html).toContain('هذا الحقل مطلوب.');
   });
 
   it('announces an error exactly as the other fields do — role="alert", linked by aria-describedby', () => {

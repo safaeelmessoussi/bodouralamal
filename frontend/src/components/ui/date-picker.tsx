@@ -427,7 +427,6 @@ export function DatePicker({
         disabled={disabled}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-required={required || undefined}
         aria-invalid={ariaInvalid || undefined}
         aria-describedby={ariaDescribedBy}
         {...(ariaLabel !== undefined ? { 'aria-label': ariaLabel } : {})}
@@ -442,6 +441,9 @@ export function DatePicker({
         <span className={displayValue ? 'date-picker__value' : 'date-picker__placeholder'}>
           {displayValue || t('datePicker.placeholder')}
         </span>
+        {/* «Required» as words a screen reader reads: `aria-required` is not
+            allowed on a button (accessibility audit, 2026-12-17). */}
+        {required ? <span className="visually-hidden"> — {t('common.required')}</span> : null}
       </Button>
 
       {open ? (

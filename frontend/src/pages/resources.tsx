@@ -177,8 +177,11 @@ function ModeTabs({
           aria-selected={mode === m}
           onClick={() => {
             onMode(m);
-            const url = new URL(window.location.href);
-            url.searchParams.delete('node');
+            // A tab is a fresh place: the previous tab's own selection (a Surah,
+            // a subject, a timeline node, a focused item) does not travel with it
+            // — «محتوى عام» after «تفسير» read `?surah=19&view=categories`
+            // (the Owner, 2026-12-17). Only the new tab's `view` is kept.
+            const url = new URL(window.location.pathname, window.location.origin);
             if (m === 'level') url.searchParams.set('view', 'levels');
             else if (m === 'category') url.searchParams.set('view', 'categories');
             else if (m === 'history') url.searchParams.set('view', 'history');

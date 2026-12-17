@@ -62,10 +62,13 @@
   line-height: var(--line-height-tight);
 }
 .cal-title__gregorian {
-  color: var(--color-gregorian);
+  /* The INK of each calendar's colour, not the logo's own: the logo orange and
+     green read at 2:1 on these backgrounds, below the 3:1 large text needs
+     (accessibility audit, 2026-12-17). Same hue, darker. */
+  color: var(--color-gregorian-ink);
 }
 .cal-title__hijri {
-  color: var(--color-hijri);
+  color: var(--color-hijri-ink);
 }
 /* A hairline, not a "|" glyph: a character would inherit one side's colour and
    imply it belongs to that side. */
@@ -434,7 +437,8 @@ tr:last-child .cal-cell {
   font-size: var(--font-size-md);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--color-gregorian);
+  /* The ink, for contrast (see .cal-title__gregorian). */
+  color: var(--color-gregorian-ink);
 }
 .cal-day__hijri {
   font-weight: 700;
@@ -443,7 +447,7 @@ tr:last-child .cal-cell {
   font-size: var(--font-size-md);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--color-hijri);
+  color: var(--color-hijri-ink);
 }
 /* Reserves the slot so the Gregorian number does not drift on days whose Hijri
    month the Ministry has not announced (Revision 31). It renders NOTHING — no
@@ -594,7 +598,9 @@ tr:last-child .cal-cell {
    the head: it says *which* class, the head says *what*. */
 .event-chip__detail {
   font-weight: 500;
-  color: color-mix(in srgb, currentcolor 82%, transparent);
+  /* 88%, not 82%: at 82% the details read 4.49:1 on a chip, just under the
+     4.5:1 body text needs (accessibility audit, 2026-12-17). */
+  color: color-mix(in srgb, currentcolor 88%, transparent);
 }
 /* **R97 — the عن بُعد marker on a month chip.**
 
@@ -613,7 +619,9 @@ tr:last-child .cal-cell {
   padding-inline: 0.35em;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, currentcolor 12%, transparent);
-  color: color-mix(in srgb, currentcolor 85%, transparent);
+  /* Full strength (it was 85%, 4.28:1 on its own tint): it is text a reader
+     depends on (accessibility audit, 2026-12-17). */
+  color: currentcolor;
   white-space: nowrap;
 }
 .event-chip__time {
@@ -626,7 +634,8 @@ tr:last-child .cal-cell {
   font-variant-numeric: tabular-nums;
   /* A tone rather than opacity: opacity would fade the background too, which
      is what made the chip look washed out. */
-  color: color-mix(in srgb, currentcolor 70%, transparent);
+  /* 85% (it was 70%, 3.5:1): body text needs 4.5:1. */
+  color: color-mix(in srgb, currentcolor 85%, transparent);
 }
 
 .cal-page__empty {
@@ -651,10 +660,11 @@ tr:last-child .cal-cell {
   font-variant-numeric: tabular-nums;
 }
 .cal-daydialog__gregorian {
-  color: var(--color-gregorian);
+  /* The inks, for contrast (see .cal-title__gregorian). */
+  color: var(--color-gregorian-ink);
 }
 .cal-daydialog__hijri {
-  color: var(--color-hijri);
+  color: var(--color-hijri-ink);
   font-size: var(--font-size-xs);
 }
 .cal-daydialog__divider {

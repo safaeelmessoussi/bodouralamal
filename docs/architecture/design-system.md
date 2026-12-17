@@ -34,12 +34,16 @@ in the title and in every day cell, so a reader learns the pairing once.
 |---|---|---|---|
 | `--color-gregorian` | `#f39200` | **2.35:1** | below 4.5:1 body text **and** 3:1 large text |
 | `--color-hijri` | `#8dc63f` | **2.02:1** | below both |
-| `--color-gregorian-ink` | `#a86206` | 4.71:1 | passes body text |
-| `--color-hijri-ink` | `#64791a` | 4.91:1 | passes body text |
+| `--color-gregorian-ink` | `#9a5a05` | 5.47:1 (5.03 on the pale greens) | passes body text |
+| `--color-hijri-ink` | `#5d7118` | 5.47:1 (5.02 on the pale greens) | passes body text |
 
-The Document Owner decided to use the brand values on the calendar: the day numbers are
-**decorative labels inside a calendar rather than body text**, and matching the association's
-visual identity takes priority on this surface.
+**SRS Revision 279 (2026-12-17) — the calendar's dates now use the `-ink` pair.** The Owner had
+decided to use the brand values on the calendar's day numbers and titles (decorative labels,
+identity first); after an accessibility audit measured them at 2:1, she asked to «fix the
+contrast». The `-ink` pair was darkened at the same time (`#a86206`/`#64791a` read 4.37 and
+4.49:1 on today's and the timeline's pale greens). The brand values remain for fills and marks.
+The paragraphs below record why the brand values had been accepted, and still apply to any
+surface that uses them on text.
 
 **One property makes that defensible, and it is worth knowing before reusing these tokens:**
 the numbers are **not the only way the date is conveyed**. Every day cell is a `<button>`
