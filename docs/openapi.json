@@ -1630,13 +1630,64 @@
     "/admin/statistics": {
       "get": {
         "summary": "How the platform is used, in totals",
-        "description": "**SRS Revision 278 — «الإحصائيات», Super Admin only** (asserted against live role rows). `?from=YYYY-MM-DD&to=YYYY-MM-DD&audience=all|anonymous|signed_in|super_admin|admin|teacher|parent|student`. Totals for the period: `overview`, `daily`, `hours` (weekday × hour, Morocco time), `pages` (views, visits, time visible per view, depth read), `components` (visits it was SHOWN on, visits and clicks it was clicked — «never clicked» is shown-and-zero), `searches`, `content` (plays, opens, downloads by content), `countries`, `cities`, `devices`, `systems`, `browsers`, `sources`, `source_hosts`, `landing_pages`, `roles`, `branches`, `categories`, `levels`, `actions` (the audit log's writes by action, with the number of people — never who), `accounts` (per role: accounts, signed in within 7 / 30 days / the period, not in 12 months), and `monthly` (the totals a month leaves once its detail is two years old). **Nothing names a person.**",
+        "description": "**SRS Revision 278 — «الإحصائيات», Super Admin only** (asserted against live role rows). `?from=YYYY-MM-DD&to=YYYY-MM-DD&audience=all|anonymous|signed_in|super_admin|admin|teacher|parent|student`. Totals for the period: `viewer_excluded` (the reader's own visits are kept out — «زياراتي»), `overview`, `daily`, `hours` (weekday × hour, Morocco time), `pages` (views, visits, time visible per view, depth read), `components` (visits it was SHOWN on, visits and clicks it was clicked — «never clicked» is shown-and-zero), `searches`, `content` (plays, opens, downloads by content), `countries`, `cities`, `devices`, `systems`, `browsers`, `sources`, `source_hosts`, `landing_pages`, `roles`, `branches`, `categories`, `levels`, `actions` (the audit log's writes by action, with the number of people — never who), `accounts` (per role: accounts, signed in within 7 / 30 days / the period, not in 12 months), and `monthly` (the totals a month leaves once its detail is two years old). **Nothing names a person.**",
         "responses": {
           "200": {
-            "description": "`{ data: { range, overview, daily[], hours[], pages[], components[], searches[], content[], countries[], cities[], devices[], systems[], browsers[], sources[], source_hosts[], landing_pages[], roles[], branches[], categories[], levels[], actions[], accounts[], monthly[] } }`."
+            "description": "`{ data: { range, viewer_excluded, overview, daily[], hours[], pages[], components[], searches[], content[], countries[], cities[], devices[], systems[], browsers[], sources[], source_hosts[], landing_pages[], roles[], branches[], categories[], levels[], actions[], accounts[], monthly[] } }`."
           },
           "400": {
             "description": "Error envelope (TD-3.8). VALIDATION_FAILED — a malformed period, or `PERIOD_REVERSED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error envelope (TD-3.8).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error envelope (TD-3.8). FORBIDDEN — not a Super Admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error envelope (TD-3.8). INTERNAL — unexpected server fault; details are never leaked to the client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/statistics/exclusion": {
+      "put": {
+        "summary": "Keep my own visits out of the counts",
+        "description": "**SRS Revision 278 — «زياراتي»** (the Owner, 2026-12-17: «i don't want my usage to be included in the report»). `{ excluded: boolean }`. Super Admin only, asserted against live role rows; audited (`statistics.exclusion_set`). While `true`, `POST /analytics/events` records nothing for a batch carrying this person's bearer, on any device. What a device does BEFORE signing in is kept out by the page itself (a per-device mark the same button sets). Nothing already counted is removed.",
+        "responses": {
+          "200": {
+            "description": "`{ data: { excluded } }`."
+          },
+          "400": {
+            "description": "Error envelope (TD-3.8). VALIDATION_FAILED.",
             "content": {
               "application/json": {
                 "schema": {

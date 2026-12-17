@@ -11,7 +11,7 @@ import type { AppConfig } from '../lib/config.js';
 import { createPlaceLookup } from '../lib/geoip.js';
 import { isBot } from '../lib/visit-context.js';
 import { requireActor } from '../middleware/authenticate.js';
-import { readStatistics, recordUsage, type Audience } from '../services/analytics.service.js';
+import { readStatistics, recordUsage, setStatisticsExclusion, type Audience } from '../services/analytics.service.js';
 import { parse } from './parse.js';
 
 const KINDS = ['page_view', 'page_leave', 'click', 'search', 'play', 'open', 'download'] as const;
@@ -104,5 +104,15 @@ export function statistics(prisma: PrismaClient) {
         audience: q.audience as Audience,
       }),
     });
+  };
+}
+
+const exclusionSchema = z.object({ excluded: z.boolean() }).strict();
+
+/** `PUT /admin/statistics/exclusion` — keep the caller's own visits out of the counts (or back in). */
+export function exclusion(prisma: PrismaClient) {
+  return async (req: Request, res: Response): Promise<void> => {
+    const body = parse(exclusionSchema, req.body ?? {});
+    res.json({ data: await setStatisticsExclusion(prisma, requireActor(req), body.excluded) });
   };
 }

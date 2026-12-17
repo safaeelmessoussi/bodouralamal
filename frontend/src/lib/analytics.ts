@@ -24,6 +24,13 @@ const VISIT_KEY = 'bodour.visit';
 const LANDED_KEY = 'bodour.visit.landed';
 const SHOWN_KEY = 'bodour.visit.shown';
 const FLUSH_MS = 10_000;
+/**
+ * R278 — «this device is not counted» (the Owner: «i don't want my usage to be
+ * included in the report»). The one thing kept in `localStorage`, because it
+ * must outlive the tab; set from «الإحصائيات», and it covers what a device
+ * does before anyone signs in on it.
+ */
+const EXCLUDED_KEY = 'bodour.statistics.excluded';
 const MAX_BATCH = 50;
 
 type Kind = 'page_view' | 'page_leave' | 'click' | 'search' | 'play' | 'open' | 'download';
@@ -200,7 +207,7 @@ function isShown(el: Element): boolean {
 /* ── the queue ────────────────────────────────────────────────────────── */
 
 function push(event: Omit<UsageEvent, 'at' | 'path'> & { path?: string }): void {
-  if (!started) return;
+  if (!started || excludedNow) return;
   queue.push({ ...event, path: event.path ?? currentPath, at: Date.now() });
   if (queue.length >= MAX_BATCH) flush();
 }
@@ -211,7 +218,7 @@ export function trackUsage(kind: 'open' | 'download' | 'play', contentId: string
 }
 
 function flush(): void {
-  if (!started || (queue.length === 0 && pendingShown.size === 0)) return;
+  if (!started || excludedNow || (queue.length === 0 && pendingShown.size === 0)) return;
   const events = queue.splice(0, MAX_BATCH);
   const shown = [...pendingShown.entries()].slice(0, 10).map(([path, targets]) => ({ path, targets: [...targets].slice(0, 300) }));
   pendingShown.clear();
@@ -307,8 +314,34 @@ function view(): void {
 const searchTimers = new WeakMap<Element, number>();
 const lastSearch = new WeakMap<Element, string>();
 
+export function isDeviceExcluded(): boolean {
+  try {
+    return window.localStorage.getItem(EXCLUDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps this browser's visits out of the counts (or back in), from now on. */
+export function setDeviceExcluded(excluded: boolean): void {
+  try {
+    if (excluded) window.localStorage.setItem(EXCLUDED_KEY, '1');
+    else window.localStorage.removeItem(EXCLUDED_KEY);
+  } catch {
+    // a private window forgets it when closed; nothing else to do
+  }
+  if (excluded) {
+    queue.splice(0, queue.length);
+    pendingShown.clear();
+  }
+  excludedNow = excluded;
+}
+
+let excludedNow = false;
+
 export function startAnalytics(): void {
   if (started || typeof window === 'undefined') return;
+  excludedNow = isDeviceExcluded();
   started = true;
   arrival = {
     path: window.location.pathname,

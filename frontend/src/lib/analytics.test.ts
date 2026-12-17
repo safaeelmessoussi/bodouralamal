@@ -66,7 +66,17 @@ describe('R278 — the statistics never get in the way', () => {
     expect(SOURCE).toContain('keepalive: true');
     expect(SOURCE).toContain('.catch(() => undefined)');
     expect(SOURCE).not.toMatch(/document\.cookie/);
-    expect(SOURCE).not.toMatch(/localStorage/);
+    // The one exception: «this device is not counted», which must outlive the tab.
+    expect(SOURCE.match(/localStorage\.(getItem|setItem|removeItem)\(([A-Z_]+)/g)).toEqual([
+      'localStorage.getItem(EXCLUDED_KEY',
+      'localStorage.setItem(EXCLUDED_KEY',
+      'localStorage.removeItem(EXCLUDED_KEY',
+    ]);
+  });
+
+  it('an excluded device sends nothing', () => {
+    expect(SOURCE).toContain('if (!started || excludedNow) return;');
+    expect(SOURCE).toContain('if (!started || excludedNow ||');
   });
 
   it('reads where the visit arrived from when the page loads, before a page can rewrite its address', () => {

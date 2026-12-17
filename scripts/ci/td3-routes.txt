@@ -47,6 +47,7 @@ POST /registrations                           # TD-3.2, §4.1b step 5; R49 optio
 GET /admin/operations/status                  # R169 §11 (TD-14/TD-16); Super Admin only; COUNTS of failed/late jobs and unfinished storage retirements — never a payload
 POST /analytics/events                       # R278 — «الإحصائيات»: what a page reports about its own visit; public; totals only, no user id, no IP stored
 GET /admin/statistics                        # R278 — «الإحصائيات»: usage totals for a period; Super Admin only
+PUT /admin/statistics/exclusion              # R278 — «زياراتي»: keep the caller's own visits out of the counts; Super Admin only
 GET /admin/trash                              # §7/TD-5/BR-15 (R52) — soft-deleted records; Super Admin only; read-only
 POST /admin/trash/{id}/restore                # §7 (R52, R191) — every type; brings back what the deletion took or says what it could not; PARENT_DELETED / DUPLICATE_LIVE by name
 DELETE /admin/trash/{id}                      # §7 (R59.1, R191) — permanent delete; Super Admin only; declared consequences + deleted dependents; a User is de-identified; a LIVE referrer → DEPENDENTS_EXIST

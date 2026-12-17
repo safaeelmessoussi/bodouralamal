@@ -24,6 +24,8 @@ export interface NamedCount {
 
 export interface Statistics {
   range: { from: string; to: string; audience: StatisticsAudience };
+  /** R278 — the reader's own visits are kept out of the counts. */
+  viewer_excluded: boolean;
   overview: {
     visits: number;
     page_views: number;
@@ -71,4 +73,14 @@ export async function fetchStatistics(
     ...(token ? { token } : {}),
   });
   return body.data;
+}
+
+/** R278 — keeps the caller's own visits (while signed in) out of the counts, or back in. */
+export async function setStatisticsExclusion(token: string | null, excluded: boolean): Promise<boolean> {
+  const body = await api<{ data: { excluded: boolean } }>('/admin/statistics/exclusion', {
+    method: 'PUT',
+    body: { excluded },
+    ...(token ? { token } : {}),
+  });
+  return body.data.excluded;
 }

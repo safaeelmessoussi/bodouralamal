@@ -8,7 +8,9 @@
  * 2. The Super Admin opens «الإحصائيات» for today: the visit, its pages, the
  *    link clicked, components shown and never clicked, the search — all there;
  *    «ما لم يُضغط عليه قطّ» narrows the components to the unclicked ones.
- * 3. No page-wide horizontal scroll at 390 and 1366 px.
+ * 3. «زياراتي»: «استبعاد زياراتي من الإحصائيات» marks the account and the
+ *    device; browsing afterwards moves no count; «إعادة احتساب زياراتي» undoes it.
+ * 4. No page-wide horizontal scroll at 390 and 1366 px.
  *
  * `SHOTS=<dir>` writes screenshots at 1366 and 390 px.
  */
@@ -123,6 +125,29 @@ check('«ما لم يُضغط عليه قطّ» keeps only components with no cl
   // (50 rows a page: the check is that every row left reads unclicked.)
   before > 0 && after.length > 0 && after.every((r) => /\s0\s0\s0%$/.test(r.trim())),
   `${before} → ${after.length}`);
+
+// 2b — «زياراتي»: the reader keeps their own visits out, and browsing moves nothing.
+const pageViews = () => admin.evaluate(`Number(([...document.querySelectorAll('.stats__tile')].find((d) => d.querySelector('dt')?.textContent.trim() === 'الصفحات المفتوحة')?.querySelector('dd')?.textContent.trim() ?? 'NaN').replace(/,/g, ''))`);
+const press = (label) => admin.evaluate(`(() => { const b = [...document.querySelectorAll('[data-my-visits] button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); b?.click(); return Boolean(b); })()`);
+check('«زياراتي» offers «استبعاد زياراتي من الإحصائيات»', await press('استبعاد زياراتي من الإحصائيات'));
+check('…which excludes the account and this device',
+  (await admin.waitFor(`document.querySelector('[data-my-visits="excluded"]')`, 30)) &&
+    (await admin.evaluate(`localStorage.getItem('bodour.statistics.excluded') === '1'`)));
+await admin.send('Page.navigate', { url: `${BASE}/admin/statistics` });
+await admin.waitFor(`document.querySelector('[data-statistics]')`, 80);
+await wait(1500);
+const before2 = await pageViews();
+for (const path of ['/calendar', '/resources', '/admin/statistics']) {
+  await admin.send('Page.navigate', { url: `${BASE}${path}` });
+  await wait(2500);
+}
+await admin.waitFor(`document.querySelector('[data-statistics]')`, 80);
+await wait(1500);
+const after2 = await pageViews();
+check('browsing after it moves no count', Number.isFinite(before2) && after2 === before2, `${before2} → ${after2}`);
+check('«إعادة احتساب زياراتي» undoes it', (await press('إعادة احتساب زياراتي')) &&
+  (await admin.waitFor(`document.querySelector('[data-my-visits="counted"]')`, 30)) &&
+  (await admin.evaluate(`localStorage.getItem('bodour.statistics.excluded') === null`)));
 
 for (const width of [1366, 390]) {
   await admin.size(width);

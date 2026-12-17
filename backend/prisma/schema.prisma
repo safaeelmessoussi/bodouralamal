@@ -757,6 +757,10 @@ model User {
   /// runtime definition (R79.6): enrolment cannot be the precondition for being
   /// enrollable.
   isBeneficiary Boolean @default(false) @map("is_beneficiary")
+  /// R278 — «الإحصائيات»: «i don't want my usage to be included in the report»
+  /// (the Owner, 2026-12-17). While true, nothing this person does signed in
+  /// is counted. A per-person choice, set by that person on «الإحصائيات».
+  excludedFromStatistics Boolean @default(false) @map("excluded_from_statistics")
 
   /// Revision 39 — THE BRANCH THE APPLICANT ASKED FOR at registration.
   ///

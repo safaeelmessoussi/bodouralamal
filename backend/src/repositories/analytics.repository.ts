@@ -68,6 +68,16 @@ export async function enrolmentPlacement(
   };
 }
 
+/** R278 — has this person kept their own visits out of the counts? */
+export async function isExcluded(db: Db, userId: string): Promise<boolean> {
+  const row = await db.user.findFirst({ where: { id: userId, deletedAt: null }, select: { excludedFromStatistics: true } });
+  return row?.excludedFromStatistics === true;
+}
+
+export async function setExcluded(db: Db, userId: string, excluded: boolean): Promise<void> {
+  await db.user.update({ where: { id: userId }, data: { excludedFromStatistics: excluded } });
+}
+
 /* ── reads for «الإحصائيات» ─────────────────────────────────────────────── */
 
 export function visitWhere(from: Date, to: Date, role: string | null): Prisma.AnalyticsVisitWhereInput {

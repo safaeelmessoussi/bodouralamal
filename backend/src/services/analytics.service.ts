@@ -22,6 +22,7 @@ import { deviceOf, pathTemplate, sourceOf } from '../lib/visit-context.js';
 import type { Actor } from '../policies/actor.js';
 import { branchesForRole } from '../policies/branch-scope.js';
 import { assertFreshActive } from '../policies/freshness.policy.js';
+import * as audit from '../repositories/audit.repository.js';
 import * as repo from '../repositories/analytics.repository.js';
 
 /* ── recording ────────────────────────────────────────────────────────────── */
@@ -99,6 +100,40 @@ async function placementOf(prisma: PrismaClient, userId: string, now: number) {
   return fresh;
 }
 
+/**
+ * R278 — who has kept their own visits out (the Owner: «i don't want my usage
+ * to be included in the report»), cached a minute per person and cleared at
+ * once when the person changes it.
+ */
+const exclusionCache = new Map<string, { at: number; excluded: boolean }>();
+
+async function excludedPerson(prisma: PrismaClient, userId: string, now: number): Promise<boolean> {
+  const cached = exclusionCache.get(userId);
+  if (cached && now - cached.at < 60_000) return cached.excluded;
+  const excluded = await repo.isExcluded(prisma, userId);
+  if (exclusionCache.size > 5000) exclusionCache.clear();
+  exclusionCache.set(userId, { at: now, excluded });
+  return excluded;
+}
+
+/** `PUT /admin/statistics/exclusion` — the caller's own visits in or out of the counts. */
+export async function setStatisticsExclusion(prisma: PrismaClient, caller: Actor, excluded: boolean): Promise<{ excluded: boolean }> {
+  const actor = await assertFreshActive(prisma, caller.userId, ['super_admin'], caller.activeRole);
+  await prisma.$transaction(async (tx) => {
+    await repo.setExcluded(tx, actor.userId, excluded);
+    await audit.write(tx, {
+      actorUserId: actor.userId,
+      activeRole: actor.activeRole,
+      actionType: 'statistics.exclusion_set',
+      targetEntity: 'User',
+      targetId: actor.userId,
+      detail: { excluded },
+    });
+  });
+  exclusionCache.delete(actor.userId);
+  return { excluded };
+}
+
 function dayOf(parts: { year: number; month: number; day: number }): Date {
   return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
 }
@@ -107,6 +142,8 @@ export async function recordUsage(prisma: PrismaClient, ctx: UsageContext, input
   const now = ctx.now ?? new Date();
   const today = dayOf(moroccoParts(now));
   const role = capacityOf(ctx.actor);
+  // A person who has kept their visits out: nothing of this batch is counted.
+  if (ctx.actor !== null && role !== 'anonymous' && (await excludedPerson(prisma, ctx.actor.userId, now.getTime()))) return;
 
   let visit = await repo.findVisit(prisma, input.visitId);
   if (visit === null) {
@@ -390,6 +427,7 @@ export async function readStatistics(prisma: PrismaClient, caller: Actor, q: Sta
 
   return {
     range: { from: q.from, to: q.to, audience: q.audience },
+    viewer_excluded: await repo.isExcluded(prisma, caller.userId),
     overview: {
       visits: totals.visits,
       page_views: totals.pageViews,

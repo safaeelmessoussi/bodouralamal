@@ -14,7 +14,7 @@ import { loadConfig } from '../lib/config.js';
 import { moroccoParts } from '../lib/morocco-clock.js';
 import { createPrismaClient, TEST_CONNECTION_LIMIT } from '../lib/prisma.js';
 import { actorFor } from '../test-support/actor.js';
-import { applyUsageRetention, readStatistics, recordUsage } from './analytics.service.js';
+import { applyUsageRetention, readStatistics, recordUsage, setStatisticsExclusion } from './analytics.service.js';
 
 const config = loadConfig();
 const prisma = createPrismaClient(config.DATABASE_URL, TEST_CONNECTION_LIMIT);
@@ -167,6 +167,31 @@ describe('R278 — «الإحصائيات»', () => {
     await expect(readStatistics(prisma, boss, { from: '2031-03-06', to: '2031-03-05', audience: 'all' })).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
     });
+  });
+});
+
+describe('R278 — «زياراتي»: a person keeps their own visits out', () => {
+  it('once excluded, nothing done signed in is counted; and it can be undone', async () => {
+    const bossId = await person('مشرفة عامة', 'super_admin');
+    const boss = await actorFor(prisma, bossId);
+    await expect(setStatisticsExclusion(prisma, boss, true)).resolves.toEqual({ excluded: true });
+
+    const excludedVisit = randomUUID();
+    await recordUsage(prisma, ctx(boss), { visitId: excludedVisit, events: [{ kind: 'page_view', path: '/admin' }], shown: [{ path: '/admin', targets: ['button:حفظ'] }] });
+    expect(await prisma.analyticsVisit.count({ where: { id: excludedVisit } })).toBe(0);
+    expect(await prisma.analyticsEvent.count({ where: { visitId: excludedVisit } })).toBe(0);
+    const s = await readStatistics(prisma, boss, { from: '2031-03-05', to: '2031-03-05', audience: 'all' }, DAY);
+    expect(s.viewer_excluded).toBe(true);
+
+    await setStatisticsExclusion(prisma, boss, false);
+    const countedVisit = randomUUID();
+    await recordUsage(prisma, ctx(boss), { visitId: countedVisit, events: [{ kind: 'page_view', path: '/admin' }], shown: [] });
+    expect(await prisma.analyticsVisit.count({ where: { id: countedVisit } })).toBe(1);
+  });
+
+  it('is a Super Admin’s choice on «الإحصائيات»', async () => {
+    const admin = await actorFor(prisma, await person('مسؤولة', 'admin'));
+    await expect(setStatisticsExclusion(prisma, admin, true)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
 

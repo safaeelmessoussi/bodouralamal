@@ -659,3 +659,8 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - The poster's QR codes open `…?src=qr` (the printed addresses unchanged); `verify-statistics` arrives by `/?src=qr` and checks «رمز QR».
 - CNDP draft Part B: §9 «إحصائيات الاستعمال», with lines in §2, §5 and §8; reaches `/privacy` when the Owner activates the notice (P5).
 - Verified: frontend analytics tests 8/8, tsc, lint, build; `verify-statistics` 13/13; the poster's four codes decoded from the printed PDF.
+
+## 2026-12-17 — R278 «زياراتي»: the reader's own visits out of the counts
+- `User.excluded_from_statistics` (migration r278 exclusion); `PUT /admin/statistics/exclusion` (Super Admin, audited `statistics.exclusion_set`); `recordUsage` records nothing for an excluded bearer (cached a minute, cleared on change); `GET /admin/statistics` returns `viewer_excluded`.
+- The tracker's one `localStorage` key, `bodour.statistics.excluded`, stops a device reporting signed in or not; «زياراتي» on «الإحصائيات» sets both halves (once per device) and undoes them.
+- Verified: integration `analytics` + `pending-denial.http` 262/262; backend 406, frontend 1758, lints, tsc, guards, OpenAPI; `verify-statistics` 17/17.

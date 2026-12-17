@@ -404,6 +404,7 @@ export function createApp(
   guarded.get('/admin/operations/status', operations.status(prisma));
   // R278 — «الإحصائيات», Super Admin only.
   guarded.get('/admin/statistics', analytics.statistics(prisma));
+  guarded.put('/admin/statistics/exclusion', analytics.exclusion(prisma));
   guarded.get('/admin/trash', trash.list(prisma));
   guarded.post('/admin/trash/:id/restore', trash.restore(prisma));
   // R59.1 — the permanent delete Revision 52 forbade until a revision existed.

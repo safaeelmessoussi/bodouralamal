@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import {
   fetchStatistics,
+  setStatisticsExclusion,
   STATISTICS_AUDIENCES,
   type NamedCount,
   type Statistics,
@@ -29,6 +30,7 @@ import { ChoiceField, DateField, SelectField } from '../../components/ui/field.j
 import { useSession } from '../../contexts/session.js';
 import { t } from '../../i18n/index.js';
 import { ADMIN_MODULES } from '../../lib/admin-modules.js';
+import { isDeviceExcluded, setDeviceExcluded } from '../../lib/analytics.js';
 import { addDays, toIsoDate } from '../../lib/dates.js';
 import { formatDate } from '../../lib/format-date.js';
 import { STUDENT_MODULES } from '../../lib/student-modules.js';
@@ -288,6 +290,51 @@ function HourGrid({ hours }: { hours: Statistics['hours'] }): ReactNode {
   );
 }
 
+/**
+ * **R278 — «زياراتي»** (the Owner: «a button removing my navigations from the
+ * counts, as i use the platform frequently from my phone and from this
+ * laptop»). Two halves, because a visit is counted before anyone signs in:
+ * the ACCOUNT (the server drops whatever this person does signed in, on any
+ * device) and THIS DEVICE (the browser stops reporting, signed in or not).
+ * One button sets both; it is pressed once on each device.
+ */
+function MyVisits({ accountExcluded, onAccount }: { accountExcluded: boolean; onAccount: (excluded: boolean) => Promise<void> }): ReactNode {
+  const [deviceExcluded, setDevice] = useState(isDeviceExcluded());
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const both = accountExcluded && deviceExcluded;
+  const apply = async (excluded: boolean): Promise<void> => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onAccount(excluded);
+      setDeviceExcluded(excluded);
+      setDevice(excluded);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card stats__section stats__mine" aria-labelledby="stats-mine" data-my-visits={both ? 'excluded' : 'counted'}>
+      <h2 id="stats-mine">{t('admin.statistics.mine.title')}</h2>
+      <p>
+        {t(both ? 'admin.statistics.mine.excluded' : accountExcluded ? 'admin.statistics.mine.deviceCounted' : 'admin.statistics.mine.counted')}
+      </p>
+      <p className="field__hint">{t('admin.statistics.mine.hint')}</p>
+      {failed ? (
+        <p className="state" role="alert">
+          {t('common.loadFailed')}
+        </p>
+      ) : null}
+      <Button variant={both ? 'secondary' : 'primary'} disabled={busy} onClick={() => void apply(!both)}>
+        {t(both ? 'admin.statistics.mine.include' : 'admin.statistics.mine.exclude')}
+      </Button>
+    </section>
+  );
+}
+
 /* ── the page ─────────────────────────────────────────────────────────── */
 
 export function StatisticsPage(): ReactNode {
@@ -364,6 +411,13 @@ export function StatisticsPage(): ReactNode {
         </p>
       ) : (
         <div className="stats" data-statistics>
+          <MyVisits
+            accountExcluded={data.viewer_excluded}
+            onAccount={async (excluded) => {
+              const now = await setStatisticsExclusion(accessToken, excluded);
+              setData((d) => (d === null ? d : { ...d, viewer_excluded: now }));
+            }}
+          />
           <Section id="overview" title={t('admin.statistics.overview')}>
             <dl className="details details--tiles stats__tiles">
               <Tile label={t('admin.statistics.visits')} value={num(data.overview.visits)} hint={t('admin.statistics.visitsHint')} />
