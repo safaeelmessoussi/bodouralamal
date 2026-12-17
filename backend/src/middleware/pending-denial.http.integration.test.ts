@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -232,6 +233,11 @@ const EXEMPT = new Set([
   // is what made the route discoverable — the guard widening on its own is the
   // behaviour that was wanted, and this is the first route it caught.
   "/library/{id}/sessions",
+  // R278: «الإحصائيات» — what a page reports about its own visit. PUBLIC by
+  // the Owner's decision: «i want also the usage report of not logged in
+  // users». A non-active bearer is counted as an anonymous visit, never in its
+  // role — the positive assertion below proves it.
+  "/analytics/events",
   // §4.9 / TD-12: opening the bytes of a PUBLIC library item is the final
   // public-library read, not a guarded mutation. A valid non-active account
   // therefore receives exactly the anonymous tier; the endpoint's live
@@ -406,6 +412,26 @@ describe("TD-3.4 — the Session page is public at the caller’s tier", () => {
     );
     expect(res.status).toBe(404);
     expect(res.body.error?.code).toBe("NOT_FOUND");
+  });
+});
+
+describe("R278 — a page's own statistics are public, and a Pending visit is anonymous", () => {
+  it("records a Pending account's visit without its role", async () => {
+    const visitId = randomUUID();
+    const res = await fetch(`${BASE}/analytics/events`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pendingToken}`,
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      },
+      body: JSON.stringify({ visit_id: visitId, events: [{ kind: "page_view", path: "/" }] }),
+    });
+    expect(res.status).toBe(204);
+    const visit = await prisma.analyticsVisit.findUnique({ where: { id: visitId } });
+    expect(visit?.role).toBe("anonymous");
+    await prisma.analyticsEvent.deleteMany({ where: { visitId } });
+    await prisma.analyticsVisit.deleteMany({ where: { id: visitId } });
   });
 });
 
