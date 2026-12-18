@@ -677,3 +677,6 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - `shownTitle`: a title shown above its description drops the description's first line it ends with (whole or R259's 120-char cut); stored titles unchanged.
 - `revealItem` re-centres for 1.5 s while the page settles (sections above loaded after the first scroll), stopping at the reader's first touch/scroll/key.
 - Verified: integration `content` 97/97 with the public reader 251/251 (shared link: no preview, in view, title once, mark gone, link copied, fits 390 px); frontend 1767, lint, tsc, build; backend tsc/lint; guards.
+
+## 2026-12-18 — Production: R280 deployed; privacy notice and terms of use version 2 published (Owner)
+- `5729fc43` live on bodouralamal.com (`/healthz` 200, image label, no error lines); TASKS P5 closed — both texts are gender-neutral, the notice states the R278 usage statistics (§9).
