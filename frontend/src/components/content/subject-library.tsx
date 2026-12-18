@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { isPage, saveContentOrder, type ContentItem, type LibraryEntry } from '../../adapters/content.js';
 import { t } from '../../i18n/index.js';
+import { revealItem } from '../../lib/reveal-item.js';
 import { Button } from '../ui/button.js';
 import { DataTable } from '../ui/data-table.js';
 import { Dialog } from '../ui/dialog.js';
 import { ContentCard } from './content-card.js';
+import { itemLink } from './share-button.js';
 import { byTitle } from './surah-library.js';
 import { AudioTrack, slidesOf, type SurahItem } from './surah-page.js';
 
@@ -198,12 +200,8 @@ function SubjectPage({
   const [cue, setCue] = useState<number | null>(null);
   const [ordering, setOrdering] = useState(false);
 
-  useEffect(() => {
-    if (focusId === null) return;
-    const node = document.querySelector(`[data-content-id="${CSS.escape(focusId)}"]`);
-    node?.classList.add('is-focused');
-    node?.scrollIntoView({ block: 'center' });
-  }, [focusId]);
+  // R280 — marked for a few seconds, then the mark fades (`revealItem`).
+  useEffect(() => (focusId === null ? undefined : revealItem(focusId)), [focusId]);
 
   return (
     <>
@@ -251,7 +249,7 @@ function SubjectPage({
         <section className="surah-library__section surah-library__shelf" aria-label={t('content.generalRest')}>
           <ul className="content-list">
             {rest.map((item) => (
-              <ContentCard key={item.id} item={item} onOpen={onOpen} />
+              <ContentCard key={item.id} item={item} onOpen={onOpen} shareHref={itemLink(item.id, null)} />
             ))}
           </ul>
         </section>

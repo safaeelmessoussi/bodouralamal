@@ -7,6 +7,7 @@ import {
   type ContentItem,
 } from '../../adapters/content.js';
 import { trackUsage } from '../../lib/analytics.js';
+import { shownTitle } from '../../lib/content-title.js';
 import { formatDate } from '../../lib/format-date.js';
 import { occurrenceHref } from '../../lib/occurrence-link.js';
 import { t } from '../../i18n/index.js';
@@ -111,7 +112,7 @@ export function ContentPreviewDialog({
   }, [item, attempt, accessToken, activeChildId]);
 
   return (
-    <Dialog open={item !== null} onClose={onClose} title={item?.title ?? t('content.previewTitle')} full>
+    <Dialog open={item !== null} onClose={onClose} title={item ? shownTitle(item.title, item.description) : t('content.previewTitle')} full>
       {item ? (
         <div className="preview">
           {item.description ? <p className="preview__description">{item.description}</p> : null}

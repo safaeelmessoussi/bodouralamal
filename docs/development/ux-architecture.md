@@ -159,6 +159,7 @@ Cross-cutting: every UI request is interpreted *against* these rules. Counterpar
 
 ## AB · A deep link must be consumed by the page it points at
 - A parameter nothing reads is worse than no link (`/resources?content_id=` landed unread; the library routes on `?level=` + `?content=`): carry every half, keep it focus not gate (rule A); `occurrence-link.test.ts` guards both the emitted link and the address read.
+- The library reads two item links (SRS §14.1, R255/R280): `?content={id}` opens the item's preview where it is read; `?item={id}` (with `?surah={n}`, emitted by «مشاركة», [`share-button.tsx`](../../frontend/src/components/content/share-button.tsx)) shows it in place — section and year open, marked by [`revealItem`](../../frontend/src/lib/reveal-item.ts) for 5 s. A title above its own description is read through `shownTitle` ([`content-title.ts`](../../frontend/src/lib/content-title.ts)).
 
 ## AC · One order for row actions
 - `contextual action(s) → تعديل → destructive`, enforced by `orderActions` in [`ui/data-table.tsx`](../../frontend/src/components/ui/data-table.tsx): destructive is the `danger` flag, edit the shared `common.edit` label; stable, applied before per-row availability.

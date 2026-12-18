@@ -73,11 +73,17 @@ export function ResourcesPage(): ReactNode {
     () => new URLSearchParams(window.location.search).get('content'),
     [],
   );
+  // R280 — a shared link (`?item=`, «مشاركة»): shown where it is read, marked
+  // for a moment, its preview NOT opened over it.
+  const itemId = useMemo(
+    () => (contentId === null ? new URLSearchParams(window.location.search).get('item') : null),
+    [contentId],
+  );
   // A deep link to a Level or a Category preselects the filter on the whole
   // library. **R255 — a deep link to an item (`?content=`) opens it where it is
   // read**: an item about a Surah on that Surah's page, anything else with its
   // preview over the library (the Level page it used to open is withdrawn).
-  return <LibraryPage levelId={levelId} categoryId={categoryId} focusId={contentId} />;
+  return <LibraryPage levelId={levelId} categoryId={categoryId} focusId={contentId ?? itemId} showOnly={itemId !== null} />;
 }
 
 /**
@@ -93,10 +99,13 @@ function LibraryPage({
   levelId,
   categoryId,
   focusId,
+  showOnly,
 }: {
   levelId: string | null;
   categoryId: string | null;
   focusId: string | null;
+  /** R280 — the linked item is shown in place, its preview not opened. */
+  showOnly: boolean;
 }): ReactNode {
   // R255 — where a linked item about no Surah is shown instead.
   const [elsewhere, setElsewhere] = useState<LibraryEntry | null>(null);
@@ -120,6 +129,7 @@ function LibraryPage({
       <SurahView
         tabs={tabs}
         focusId={focusId}
+        showOnly={showOnly}
         onElsewhere={(entry) => {
           setElsewhere(entry);
           setMode(isGeneralEntry(entry) ? 'category' : 'level');
@@ -128,7 +138,7 @@ function LibraryPage({
     );
   }
   // R256 — «محتوى عام», read by Subject.
-  if (shown === 'category') return <GeneralView tabs={tabs} focusId={elsewhere?.item.id ?? null} />;
+  if (shown === 'category') return <GeneralView tabs={tabs} focusId={elsewhere?.item.id ?? null} showOnly={showOnly} />;
   // Keyed: each view starts with its own filters.
   return (
     <LibraryView
@@ -255,7 +265,16 @@ function useLibraryEntries(accessToken: string | null, refresh = 0): Load<Librar
 }
 
 /** R256 — «محتوى عام»: the general content by Subject (`subject-library.tsx`). */
-function GeneralView({ tabs, focusId }: { tabs: ReactNode; focusId: string | null }): ReactNode {
+function GeneralView({
+  tabs,
+  focusId,
+  showOnly,
+}: {
+  tabs: ReactNode;
+  focusId: string | null;
+  /** R280 — a shared link: the item marked on its Subject's page, no preview. */
+  showOnly: boolean;
+}): ReactNode {
   const { accessToken } = useSession();
   const { activeChildId } = useActiveChild();
   const { activeRole } = useActiveRole();
@@ -287,8 +306,8 @@ function GeneralView({ tabs, focusId }: { tabs: ReactNode; focusId: string | nul
   useEffect(() => {
     if (focusHandled || focus === null) return;
     setFocusHandled(true);
-    setOpen(focus.item);
-  }, [focus, focusHandled]);
+    if (!showOnly) setOpen(focus.item);
+  }, [focus, focusHandled, showOnly]);
   return (
     <Shell title={t('content.title')} lede={null} tabs={tabs}>
       {load.kind === 'loading' ? <YearSkeletons /> : null}
@@ -315,11 +334,14 @@ function GeneralView({ tabs, focusId }: { tabs: ReactNode; focusId: string | nul
 function SurahView({
   tabs,
   focusId = null,
+  showOnly = false,
   onElsewhere,
 }: {
   tabs: ReactNode;
   /** R255 — the item a link names (`?content=`). */
   focusId?: string | null;
+  /** R280 — `?item=`: shown on its Surah's page and marked, its preview not opened. */
+  showOnly?: boolean;
   /** R255 — the linked item is about no Surah: show it in the library instead. */
   onElsewhere?: (entry: LibraryEntry) => void;
 }): ReactNode {
@@ -353,8 +375,8 @@ function SurahView({
     url.searchParams.set('surah', String(focus.surah_id));
     window.history.replaceState(null, '', url);
     // Opened over its Surah's page, where it is also brought into view.
-    setOpen(focus.item);
-  }, [focus, focusHandled, onElsewhere]);
+    if (!showOnly) setOpen(focus.item);
+  }, [focus, focusHandled, onElsewhere, showOnly]);
   if (focus !== null && focus.surah_id === null) return <Shell title={t('content.title')} lede={null} tabs={tabs}><YearSkeletons /></Shell>;
   return (
     <Shell title={t('content.title')} lede={null} tabs={tabs}>

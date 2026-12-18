@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 
 import type { ContentItem } from '../../adapters/content.js';
 import { t, tList } from '../../i18n/index.js';
+import { shownTitle } from '../../lib/content-title.js';
 import { formatDate } from '../../lib/format-date.js';
 import { Icon, type IconName } from '../ui/icon.js';
+import { ShareButton } from './share-button.js';
 
 /**
  * One educational resource, compact.
@@ -23,13 +25,20 @@ import { Icon, type IconName } from '../ui/icon.js';
 export function ContentCard({
   item,
   onOpen,
+  shareHref,
 }: {
   item: ContentItem;
   onOpen: (item: ContentItem) => void;
+  /**
+   * R280 — the address that shows this item on its page («مشاركة», beside
+   * the card: a button cannot hold another). Only where the item has a place
+   * to be shown in: a Surah's page, «محتوى عام».
+   */
+  shareHref?: string;
 }): ReactNode {
   const kindLabel = t(`content.kind.${item.kind}`);
   return (
-    <li className="content-card__wrap" data-content-id={item.id}>
+    <li className={`content-card__wrap${shareHref ? ' content-card__wrap--share' : ''}`} data-content-id={item.id}>
       <button
         type="button"
         className={`content-card content-card--${item.kind}`}
@@ -43,7 +52,7 @@ export function ContentCard({
         </span>
 
         <span className="content-card__body">
-          <span className="content-card__title">{item.title}</span>
+          <span className="content-card__title">{shownTitle(item.title, item.description)}</span>
 
           {item.description ? (
             <span className="content-card__description">{item.description}</span>
@@ -72,6 +81,9 @@ export function ContentCard({
 
         <span className="visually-hidden">{t('content.openItem')}</span>
       </button>
+      {shareHref ? (
+        <ShareButton href={shareHref} title={shownTitle(item.title, item.description)} className="content-card__share" labelled={false} />
+      ) : null}
     </li>
   );
 }

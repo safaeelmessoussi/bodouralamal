@@ -670,3 +670,10 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - Date picker: «مطلوب» as visually hidden words (`aria-required` is not allowed on a button); statistics chart scroll areas `tabIndex=0`.
 - `ModeTabs`: a tab switch builds its URL from the path alone (+ `view`) — `?surah=19&view=categories` came from the previous tab.
 - New `verify-accessibility` (48 pages × 2 widths; keyboard; dialog by keyboard): 122/122 with axe-core 4.10 from a scratch directory. Frontend 1759, lint, tsc, build; guards.
+
+## 2026-12-18 — SRS Revision 280: «مشاركة» on a library item, a title shown without its description
+- `ShareButton`/`itemLink` (`/resources?surah=n&item=id`): share sheet on a phone, else copied; on recordings, cards (Surah page, «محتوى عام») and drawings; `?item=` = `?content=` focus without the preview.
+- `revealItem`: scroll, `.is-focused` 3.5 s steady + 1.5 s fade (`content-reveal`), waits for a visible tab; replaces the permanent R255 outline.
+- `shownTitle`: a title shown above its description drops the description's first line it ends with (whole or R259's 120-char cut); stored titles unchanged.
+- `revealItem` re-centres for 1.5 s while the page settles (sections above loaded after the first scroll), stopping at the reader's first touch/scroll/key.
+- Verified: integration `content` 97/97 with the public reader 251/251 (shared link: no preview, in view, title once, mark gone, link copied, fits 390 px); frontend 1767, lint, tsc, build; backend tsc/lint; guards.

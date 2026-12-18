@@ -50,7 +50,8 @@ export type IconName =
   | 'screen'
   | 'leave'
   | 'stop'
-  | 'users';
+  | 'users'
+  | 'share';
 
 const PATHS: Record<IconName, string> = {
   menu: 'M4 7h16M4 12h16M4 17h16',
@@ -84,6 +85,8 @@ const PATHS: Record<IconName, string> = {
   screen: 'M3 5h18v11H3V5zM8 20h8M12 16v4M12 13V8m0 0l-2.5 2.5M12 8l2.5 2.5',
   leave: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10',
   stop: 'M6 6h12v12H6V6z',
+  // R280 — two links of a chain: «مشاركة» (a link to send).
+  share: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 20a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a6 6 0 0 1 4 6',
 };
 

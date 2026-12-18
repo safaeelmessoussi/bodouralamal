@@ -1671,11 +1671,86 @@
   }
 }
 
-/* R255 — the item a link opened the Surah page on (a session's «المواد المرفقة»). */
+/* R255 — the item a link opened the Surah page on (a session's «المواد المرفقة»).
+   R280 — and a shared link («مشاركة», `?item=`): an outline and a soft
+   saffron wash (never the colour alone), steady for 3.5 s then fading over
+   1.5 s; `lib/reveal-item.ts` removes the class at 5 s. Reduced motion: the
+   mark stays steady until it is removed, without a fade. */
 .surah-track.is-focused,
-.content-card__wrap.is-focused > .content-card {
+.content-card__wrap.is-focused > .content-card,
+.surah-tile__wrap.is-focused > .surah-tile {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
+  background-color: var(--color-accent-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .surah-track.is-focused,
+  .content-card__wrap.is-focused > .content-card,
+  .surah-tile__wrap.is-focused > .surah-tile {
+    animation: content-reveal 5s ease-in forwards;
+  }
+  @keyframes content-reveal {
+    70% {
+      outline-color: var(--color-focus-ring);
+      background-color: var(--color-accent-soft);
+    }
+    100% {
+      outline-color: transparent;
+      background-color: transparent;
+    }
+  }
+}
+
+/* R280 — «مشاركة» beside a card (a button cannot hold another): the card
+   takes the row, the icon button its inline end. */
+.content-card__wrap--share {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+}
+.content-card__wrap--share > .content-card {
+  flex: 1;
+  min-inline-size: 0;
+}
+.content-card__share {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--tap-comfortable);
+  block-size: var(--tap-comfortable);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.content-card__share:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.content-card__share:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.content-card__share[data-shared='copied'] {
+  color: var(--color-primary);
+}
+/* A drawing's tile: the button over its frame's corner. */
+.surah-tile__wrap {
+  position: relative;
+}
+.surah-tile__wrap > .content-card__share {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+}
+/* R280 — five buttons in a recording's row: on a narrow phone it wraps. */
+.surah-player {
+  flex-wrap: wrap;
+}
+.surah-player__button--share[data-shared='copied'] {
+  color: var(--color-primary);
 }
 
 /* R257 — «محتوى عام»: a Subject has no number, so its name takes the whole

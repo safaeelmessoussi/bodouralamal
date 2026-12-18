@@ -156,3 +156,35 @@ export function withSessionDate(title: string, dateLabel: string): string {
 export function trailingDate(title: string): string {
   return TRAILING_DATE.exec(title)?.[0].trim() ?? '';
 }
+
+/**
+ * **R280 — a title shown above its own description** (the Owner, with a
+ * recording whose title ended «… (إِنَّمَا وَلِيُّكُمُ … الَّذِينَ ي» over the
+ * same verse in full). `composeTitle` ends a title with the description's
+ * first line (R259), cut at 120 characters; where the description is shown
+ * under the title, the title is read without it — whole, or the cut-short part
+ * a 120-character title ends with. The stored title is untouched (search, the
+ * edit form, a downloaded file's name read it). A session date after the
+ * description stays.
+ */
+export function shownTitle(title: string, description: string | null | undefined): string {
+  const line = (description ?? '').split('\n')[0]?.replace(/\s+/g, ' ').trim() ?? '';
+  if (line === '') return title;
+  const text = title.replace(/\s+/g, ' ').trim();
+  const date = trailingDate(text);
+  const bare = date === '' ? text : text.slice(0, text.length - date.length).trim();
+  let rest: string | null = null;
+  if (bare === line) rest = null;
+  else if (bare.endsWith(` ${line}`)) rest = bare.slice(0, bare.length - line.length - 1);
+  else if (date === '' && title.length >= 120) {
+    // Cut at 120: the title ends with the description's beginning.
+    for (let cut = Math.min(line.length - 1, bare.length - 2); cut >= 1; cut -= 1) {
+      if (bare.endsWith(` ${line.slice(0, cut).trim()}`) && line.slice(0, cut).trim().length === cut) {
+        rest = bare.slice(0, bare.length - cut - 1);
+        break;
+      }
+    }
+  }
+  if (rest === null || rest.trim() === '') return title;
+  return [rest.trim(), date].filter((piece) => piece !== '').join(' ');
+}

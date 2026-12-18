@@ -1862,6 +1862,8 @@ describe("the presigned GET mint (TD-3.5, TD-12)", () => {
       await clients.internal.send(new PutObjectCommand({ Bucket: 'public', Key: key, Body: bytes, ContentType: mime }));
       await prisma.educationalContent.create({ data: {
         id, title: `${TAG} الحصة ${name}`, levelId, subjectId, academicYearId: yearId, branchId, visibility: 'public',
+        // R280 — a title that ends with its description (R259): shown once, under it.
+        ...(name === 'earlier' ? { description: name } : {}),
         surahId: mime.startsWith('audio/') ? 1 : null,
         storageBucket: 'public', storageKey: key, originalFilename: `surah.${name}`, mimeType: mime, sizeBytes: bytes.length,
       } });
@@ -1952,6 +1954,9 @@ describe("the presigned GET mint (TD-3.5, TD-12)", () => {
             lessonTitle: `${TAG} الحصة lesson`,
             lesson: surahItems['lesson'],
             page: surahItems['page'],
+            // R280 — a shared link to the earlier year's recording (its year closed by default).
+            earlier: surahItems['earlier'],
+            earlierShown: `${TAG} الحصة`,
             sessionPage: items['image'],
           },
           cookies,

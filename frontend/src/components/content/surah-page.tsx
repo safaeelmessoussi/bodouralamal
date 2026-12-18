@@ -2,11 +2,14 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 
 import { fetchContentUrl, isPage, pagePosition, type ContentItem } from '../../adapters/content.js';
 import { t } from '../../i18n/index.js';
+import { shownTitle } from '../../lib/content-title.js';
+import { revealItem } from '../../lib/reveal-item.js';
 import { Details } from '../history/humanity-details.js';
 import { HumanityDiagram } from '../history/humanity-diagram.js';
 import { SURAH_DIAGRAMS } from '../history/surah-diagrams.js';
 import { Icon } from '../ui/icon.js';
 import { authorLine, ContentCard } from './content-card.js';
+import { itemLink, ShareButton } from './share-button.js';
 import { QuizButton } from './surah-quiz.js';
 
 /** An item of the library filed under a Surah, with the Subject it was taught in. */
@@ -115,12 +118,8 @@ export function SurahPage({
   });
   // Once, on arrival (the id does not change): the reader moves on from here.
   const focusedId = focusItem?.id ?? null;
-  useEffect(() => {
-    if (focusedId === null) return;
-    const node = document.querySelector(`[data-content-id="${CSS.escape(focusedId)}"]`);
-    node?.classList.add('is-focused');
-    node?.scrollIntoView({ block: 'center' });
-  }, [focusedId]);
+  // R280 — marked for a few seconds, then the mark fades (`revealItem`).
+  useEffect(() => (focusedId === null ? undefined : revealItem(focusedId)), [focusedId]);
   const yearOpen = (key: string, single: boolean): boolean => (single || startOpen) !== flipped.has(key);
   const flip = (key: string): void =>
     setFlipped((was) => {
@@ -314,7 +313,7 @@ export function SurahPage({
                           {yearOpen(key, years.length === 1) ? (
                             <ul className="content-list">
                               {year.items.map((item) => (
-                                <ContentCard key={item.id} item={item} onOpen={onOpen} />
+                                <ContentCard key={item.id} item={item} onOpen={onOpen} shareHref={itemLink(item.id, surah)} />
                               ))}
                             </ul>
                           ) : null}
@@ -328,7 +327,7 @@ export function SurahPage({
                   {section.items
                     .filter((item) => item.kind !== 'image')
                     .map((item) => (
-                      <ContentCard key={item.id} item={item} onOpen={onOpen} />
+                      <ContentCard key={item.id} item={item} onOpen={onOpen} shareHref={itemLink(item.id, surah)} />
                     ))}
                 </ul>
               ) : null}
@@ -341,6 +340,7 @@ export function SurahPage({
                       <ImageTile
                         key={item.id}
                         item={item}
+                        shareHref={itemLink(item.id, surah)}
                         accessToken={accessToken}
                         activeChildId={activeChildId}
                         onOpen={onOpen}
@@ -640,6 +640,8 @@ export function AudioTrack({
   onFinished: () => void;
 }): ReactNode {
   const direct = item.stream_url ?? null;
+  // R280 — the description is shown under it: the title without it.
+  const title = shownTitle(item.title, item.description);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'missing'>(direct ? 'ready' : 'idle');
   const [url, setUrl] = useState<string | null>(direct);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -766,7 +768,7 @@ export function AudioTrack({
         {index}
       </span>
       <div className="surah-track__body">
-        <p className="surah-track__title">{item.title}</p>
+        <p className="surah-track__title">{title}</p>
         {item.description ? <p className="surah-track__description">{item.description}</p> : null}
         {/* R239 — only who teaches it; the Subject and the date said nothing the page did not. */}
         {item.teacher_display_name ? (
@@ -824,7 +826,7 @@ export function AudioTrack({
               onFocus={warmUp}
               onTouchStart={warmUp}
               onClick={() => (playing ? audioRef.current?.pause() : play())}
-              aria-label={`${playing ? t('content.bySurah.pause') : t('content.bySurah.play')} — ${item.title}`}
+              aria-label={`${playing ? t('content.bySurah.pause') : t('content.bySurah.play')} — ${title}`}
             >
               {/* R242 — drawn, not the «▶» character: a phone's font turned it into an emoji. */}
               <svg className="surah-player__glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -887,12 +889,18 @@ export function AudioTrack({
                   .catch(() => undefined)
                   .finally(() => setDownloading(false));
               }}
-              aria-label={`${t('content.download')} — ${item.title}`}
+              aria-label={`${t('content.download')} — ${title}`}
               title={t('content.download')}
             >
               <Icon name="download" size={18} />
               <span>{t('content.bySurah.downloadLabel')}</span>
             </button>
+            {/* R280 — the address of this recording on its page, to send. */}
+            <ShareButton
+              href={itemLink(item.id, surah > 0 ? surah : null)}
+              title={title}
+              className="surah-player__button surah-player__button--download surah-player__button--share"
+            />
           </div>
         )}
         {slides.length > 0 ? (
@@ -1027,11 +1035,14 @@ function storeAutoNext(on: boolean): void {
 /** A drawing or map of the Surah's ideas, shown as itself; opens full size. */
 function ImageTile({
   item,
+  shareHref,
   accessToken,
   activeChildId,
   onOpen,
 }: {
   item: ContentItem;
+  /** R280 — the address that shows this drawing on its page. */
+  shareHref: string;
   accessToken: string | null;
   activeChildId: string | null;
   onOpen: (item: ContentItem) => void;
@@ -1049,13 +1060,14 @@ function ImageTile({
     };
   }, [item.id, accessToken, activeChildId]);
   return (
-    <li>
+    <li className="surah-tile__wrap" data-content-id={item.id}>
       <button type="button" className="surah-tile" onClick={() => onOpen(item)}>
         <span className="surah-tile__frame">
           {url ? <img className="surah-tile__image" src={url} alt="" loading="lazy" /> : <Icon name="image" size={32} />}
         </span>
         <span className="surah-tile__title">{item.title}</span>
       </button>
+      <ShareButton href={shareHref} title={item.title} className="content-card__share" labelled={false} />
     </li>
   );
 }

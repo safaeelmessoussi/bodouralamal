@@ -218,6 +218,27 @@ try {
     const at = await landing();
     check(`${label}: its link opens its Surah's page, the recording marked`, at.surah === String(sp.surah) && (at.tab ?? '').includes('تفسير') && at.focused === sp.lessonTitle && at.dialog, JSON.stringify(at));
   }
+  // R280 — «مشاركة»: `?item=` shows the recording on its Surah's page — the
+  // section and its (closed by default) year open, in view, marked for a few
+  // seconds, no preview over it — and its title does not repeat its description.
+  await open(`/resources?surah=${sp.surah}&item=${sp.earlier}`);
+  check('a shared link marks its recording', await waitFor(`!!document.querySelector('.surah-track.is-focused[data-content-id="${sp.earlier}"]')`));
+  // Measured once the page has settled (`revealItem` keeps it centred for 1.5 s).
+  await pause(1700);
+  const shared = JSON.parse(await evaluate(`JSON.stringify((() => {
+    const row = document.querySelector('[data-content-id="${sp.earlier}"]');
+    const r = row.getBoundingClientRect();
+    return { dialog: !!document.querySelector('dialog[open]'), title: row.querySelector('.surah-track__title')?.textContent.trim(), description: row.querySelector('.surah-track__description')?.textContent.trim(), inView: r.top >= 0 && r.bottom <= innerHeight, item: new URLSearchParams(location.search).get('item') };
+  })())`));
+  check('a shared link opens no preview, the recording in view', !shared.dialog && shared.inView && shared.item === sp.earlier, JSON.stringify(shared));
+  check('a title ending with its description shows it once', shared.title === sp.earlierShown && shared.description === 'earlier', JSON.stringify(shared));
+  await pause(4000);
+  check('the mark is gone after a few seconds', await evaluate(`!document.querySelector('.is-focused')`));
+  await evaluate(`navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); }`);
+  await evaluate(`document.querySelector('[data-content-id="${sp.earlier}"] .surah-player__button--share').click()`);
+  check('«مشاركة» copies the link to the recording', await waitFor(`window.__copied === ${JSON.stringify(`${base}/resources?surah=${sp.surah}&item=${sp.earlier}`)}`));
+  check('«مشاركة» says the link is copied', await waitFor(`document.querySelector('[data-content-id="${sp.earlier}"] .surah-player__button--share')?.textContent.includes('تم نسخ الرابط')`));
+  check('a recording row with «مشاركة» fits a phone', await overflow());
   await open(shelf(fixture.items.audio));
   await waitFor("!!document.querySelector('dialog[open] .preview__actions button')");
   const plain = await landing();
