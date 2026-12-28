@@ -1,4 +1,5 @@
 import { api, ApiError } from '../lib/api.js';
+import { classifyError } from '../lib/error-classes.js';
 import type { Occurrence } from './calendar.js';
 
 /**
@@ -37,7 +38,7 @@ import type { Occurrence } from './calendar.js';
  * The index is now **derived from the library rows themselves**. `GET /library`
  * carries the §5.2 headings on every row, so grouping them *is* the index — and
  * the counts §5.2's cards asked for come with it rather than being approximated
- * or omitted. The read is paged and bounded; see `fetchAllLibraryRows`.
+ * or omitted. The read is paged to the end; see `fetchAllLibraryRows`.
  */
 
 /* ── The contract shape ──────────────────────────────────────────────────── */
@@ -342,23 +343,21 @@ export async function fetchContentLevels(token: string | null = null): Promise<L
 /**
  * Every library row the caller may see, paged through.
  *
- * **Bounded, and the bound is stated rather than hidden.** TD-10 caps a page at
- * 100, and the index must not miss a Level merely because its content sorts
- * late — so this follows `meta.total` rather than reading one page and hoping.
- * The ceiling exists because an unbounded loop on a public screen is a denial of
- * service waiting for a large library; at that size the index becomes a server
- * aggregate, which is a contract change and is recorded rather than guessed at.
+ * TD-10 caps a page at 100, so this follows `meta.total` to the last row: a
+ * ceiling here once dropped every item past the thousandth without a word. It
+ * ends at the server's total, or at an empty page should the total be wrong.
+ *
+ * One page that fails would lose all the others, so a page met by an outage or
+ * a dropped connection is asked again before the whole read is given up.
  */
-const MAX_INDEX_PAGES = 10;
-
 async function fetchAllLibraryRows(token: string | null, filter = ''): Promise<LibraryItemWire[]> {
   const rows: LibraryItemWire[] = [];
   let page = 1;
   let total = Infinity;
-  while (rows.length < total && page <= MAX_INDEX_PAGES) {
-    const body = await api<{ data: LibraryItemWire[]; meta: { total: number } }>(
+  while (rows.length < total) {
+    const body = await fetchLibraryPage(
       `/library?page=${String(page)}&page_size=${String(MAX_PAGE_SIZE)}${filter}`,
-      { token },
+      token,
     );
     total = body.meta.total;
     rows.push(...body.data);
@@ -366,6 +365,27 @@ async function fetchAllLibraryRows(token: string | null, filter = ''): Promise<L
     page += 1;
   }
   return rows;
+}
+
+const PAGE_RETRY_WAITS_MS = [1000, 3000];
+
+interface LibraryPageWire {
+  data: LibraryItemWire[];
+  meta: { total: number };
+}
+
+async function fetchLibraryPage(path: string, token: string | null): Promise<LibraryPageWire> {
+  for (const wait of PAGE_RETRY_WAITS_MS) {
+    try {
+      return await api<LibraryPageWire>(path, { token });
+    } catch (error) {
+      // A refusal is an answer; `api()` has already waited out a `429`.
+      const kind = classifyError(error);
+      if (kind !== 'offline' && kind !== 'server') throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return api<LibraryPageWire>(path, { token });
 }
 
 /**
