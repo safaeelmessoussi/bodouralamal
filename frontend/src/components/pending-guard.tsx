@@ -4,7 +4,7 @@ import { useSession } from '../contexts/session.js';
 import { t } from '../i18n/index.js';
 import { ApplicationHeader } from './header/application-header.js';
 import { SiteFooter } from './site-footer.js';
-import { LoadingState } from './states.js';
+import { ErrorState, LoadingState } from './states.js';
 
 /**
  * Global Pending route guard (SRS §14.4, Revision 8).
@@ -29,9 +29,23 @@ import { LoadingState } from './states.js';
  * enforcement, and the two are tested independently (§19.2).
  */
 export function PendingGuard({ children }: { children: ReactNode }): ReactNode {
-  const { status, me } = useSession();
+  const { status, me, failure } = useSession();
 
   if (status === 'loading') return <LoadingState />;
+
+  // The server did not say who this is (offline, an outage): said, with a way
+  // to ask again. Someone already signed in keeps the page they are working on.
+  if (me === null && failure != null) {
+    return (
+      <>
+        <ApplicationHeader />
+        <main id="main" className="status-screen">
+          <ErrorState error={failure} onRetry={() => window.location.reload()} />
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
 
   if (me?.account_status === 'pending') {
     return (

@@ -59,7 +59,19 @@ export function onAccessTokenRefreshed(listener: Listener): () => void {
   };
 }
 
-let inFlightRefresh: Promise<string | null> | null = null;
+/**
+ * What the server said to a refresh. `refusal` is the response that carried no
+ * token; `unreachable` is what `fetch` threw when there was no response at all.
+ * Kept apart from "no token" because only a `401` says *not signed in* (R214):
+ * an outage says nothing about who the reader is.
+ */
+export interface RefreshOutcome {
+  token: string | null;
+  refusal: Response | null;
+  unreachable: unknown;
+}
+
+let inFlightRefresh: Promise<RefreshOutcome> | null = null;
 /** When the current token was obtained — what the proactive timer counts from. */
 let obtainedAt = 0;
 
@@ -74,6 +86,11 @@ export function noteAccessTokenObtained(): void {
 }
 
 export async function refreshAccessToken(): Promise<string | null> {
+  return (await renewSession()).token;
+}
+
+/** `refreshAccessToken`, with the reason when it yields no token. */
+export async function renewSession(): Promise<RefreshOutcome> {
   inFlightRefresh ??= (async () => {
     try {
       const requested = storedActiveRole();
@@ -91,7 +108,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         // fail-safe rule exists to prevent.
         body: JSON.stringify(requested === null ? {} : { active_role: requested }),
       });
-      if (!response.ok) return null;
+      if (!response.ok) return { token: null, refusal: response, unreachable: null };
       const body = (await response.json()) as {
         access_token: string;
         active_role: string | null;
@@ -102,9 +119,9 @@ export async function refreshAccessToken(): Promise<string | null> {
       storeActiveRole(body.active_role);
       obtainedAt = Date.now();
       for (const listener of listeners) listener(body.access_token);
-      return body.access_token;
-    } catch {
-      return null;
+      return { token: body.access_token, refusal: null, unreachable: null };
+    } catch (error) {
+      return { token: null, refusal: null, unreachable: error };
     } finally {
       // Released only after the awaiting callers have observed the result.
       setTimeout(() => {

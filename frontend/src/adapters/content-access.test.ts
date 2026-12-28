@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchContentUrl, withoutWaitingPages, type LibraryEntry } from './content.js';
+import { fetchContentUrl, fetchLibraryEntries, withoutWaitingPages, type LibraryEntry } from './content.js';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('the shared content reader', () => {
@@ -34,5 +34,60 @@ describe('withoutWaitingPages', () => {
   it('keeps every other item and an attached page, drops a waiting one', () => {
     const rows = [entry('a', {}), entry('p1', { print_page: true }), entry('p2', { print_page: true, pages_of: [{ recording_id: 'r', position: 0 }] })];
     expect(withoutWaitingPages(rows).map((r) => r.item.id)).toEqual(['a', 'p2']);
+  });
+});
+
+describe('the whole library, page after page', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** A server holding `total` items; `answer` may stand in for a given request. */
+  function serve(total: number, answer: (request: number) => Response | Error | null = () => null) {
+    let request = 0;
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      request += 1;
+      const instead = answer(request);
+      if (instead instanceof Error) throw instead;
+      if (instead) return instead;
+      const page = Number(new URL(String(input), 'http://localhost').searchParams.get('page'));
+      const start = (page - 1) * 100;
+      const data = Array.from({ length: Math.max(0, Math.min(100, total - start)) }, (_, i) => ({
+        id: `i${String(start + i)}`, title: '', mime_type: 'audio/mpeg', created_at: '2026-12-28T00:00:00Z', branch_id: null, level_id: 'l',
+      }));
+      return new Response(JSON.stringify({ data, meta: { total } }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('reads past the thousandth item', async () => {
+    const fetchMock = serve(1250);
+    const entries = await fetchLibraryEntries();
+    expect(new Set(entries.map((e) => e.item.id)).size).toBe(1250);
+    expect(fetchMock).toHaveBeenCalledTimes(13);
+  });
+
+  it('asks again for the one page that failed, and loses none of the others', async () => {
+    vi.useFakeTimers();
+    const fetchMock = serve(300, (n) =>
+      n === 2 ? new TypeError('Failed to fetch') : n === 3 ? new Response('{}', { status: 503 }) : null);
+    const pending = fetchLibraryEntries();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(await pending).toHaveLength(300);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('gives up with the real error after the third failure', async () => {
+    vi.useFakeTimers();
+    const fetchMock = serve(300, () => new Response('{}', { status: 503 }));
+    const outcome = expect(fetchLibraryEntries()).rejects.toMatchObject({ status: 503 });
+    await vi.advanceTimersByTimeAsync(4000);
+    await outcome;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('takes a refusal as the answer at once', async () => {
+    const fetchMock = serve(300, () => new Response('{}', { status: 403 }));
+    await expect(fetchLibraryEntries()).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

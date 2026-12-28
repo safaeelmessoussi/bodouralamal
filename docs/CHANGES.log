@@ -680,3 +680,14 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 
 ## 2026-12-18 — Production: R280 deployed; privacy notice and terms of use version 2 published (Owner)
 - `5729fc43` live on bodouralamal.com (`/healthz` 200, image label, no error lines); TASKS P5 closed — both texts are gender-neutral, the notice states the R278 usage statistics (§9).
+
+## 2026-12-28 — Private pages stuck on loading bars; «المحتوى التعليمي» failing as BA-000
+- `PortalShell`: a visitor who is not signed in leaves for the home page (R263); since R273 the redirect waited for a `/me` that never comes, so `/admin`, `/teacher` and the student pages stayed on three bars.
+- Session: an outage or no connection on `/auth/refresh` or `/me` is kept as `failure` and shown by `PendingGuard` with «إعادة المحاولة», never read as «not signed in».
+- `/resources`: the three tabs hand the real error to the panel (`BA-500` / `BA-NET`, the server's request id) with «إعادة المحاولة»; it was dropped, so every cause read `BA-000`.
+- Verified: frontend 1773, tsc, lint, build; both screenshots reproduced on the previous build and gone on this one (Chromium 390 px, mocked API). The server-side cause of that day's `/library` failure is not established.
+
+## 2026-12-28 — «المحتوى التعليمي»: one failed page no longer loses the list; no 1,000-item limit
+- `fetchAllLibraryRows`: a page met by a `5xx` or a dropped connection is asked again (1 s, then 3 s) before the read fails; a refusal is not retried.
+- The 10-page ceiling is gone: it dropped every item past the 1,000th silently (800 on Production today). The read follows `meta.total` to the end.
+- Verified: frontend tests, tsc, lint, build.
