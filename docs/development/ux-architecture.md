@@ -356,6 +356,9 @@ Owner decision (2026-08-26): a failure a person meets is a designed state.
 
 ### The three kinds, and the rule that they are different
 - Page/region replaces the content that could not load (a failed table fetch, an unknown route); inline sits beside the failed action's controls; expected control flow is shown as nothing — the anonymous `/auth/refresh` 401 at startup is handled where it happens (`refreshAccessToken` returns `null`) and never reaches the error architecture (pinned by a regression).
+- Only a real answer says who is signed in: a `429`, a `5xx` or no answer to `/auth/refresh` or `/me` is a failure (`failure` in the session context). `PendingGuard` shows it with a retry on a private page; public pages read as for any visitor; someone already signed in keeps her page.
+- A private address opened with nobody signed in leads to the home page (R263, `leavesForHome`).
+- A page that catches a load failure keeps the error and hands it to `ErrorState` (`error`, `onRetry`): without it every cause reads `BA-000`, with no request id and no retry.
 
 ### What a person is shown
 - What happened in Arabic · what to do next · a stable public code (`BA-403`, `BA-NET`, derived from the class, not the server's `code`) · the server's `request_id` byte for byte · the TD-3.8 `code` when present; never a stack trace, SQL, table/column name, filesystem path, exception, secret, token or internal id.

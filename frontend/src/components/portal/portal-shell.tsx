@@ -1,4 +1,4 @@
-import { useSession } from '../../contexts/session.js';
+import { useSession, type Me } from '../../contexts/session.js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { keepSidebarPlace } from '../../lib/nav-scroll.js';
@@ -8,6 +8,22 @@ import { Button } from '../ui/button.js';
 import { IconButton } from '../ui/icon-button.js';
 import { Breadcrumb, type Crumb } from './breadcrumb.js';
 import { LoadingState } from '../states.js';
+
+/**
+ * R263 — does this reader leave for the home page?
+ *
+ * Only once the session has said who she is (R273): it turns `authenticated`
+ * before `/me` arrives, and in that gap no role is active, so every page looks
+ * refused. `anonymous` is an answer too — nobody is signed in, `me` will never
+ * arrive, and waiting for it left the loading bars up for good.
+ */
+export function leavesForHome(
+  permitted: boolean,
+  status: 'loading' | 'anonymous' | 'authenticated',
+  me: Me | null,
+): boolean {
+  return !permitted && (me !== null || status === 'anonymous');
+}
 
 /** `60rem` — the SAME breakpoint `ApplicationHeader`'s own burger uses (§14's
  *  "one coherent responsive navigation system" rather than a second number
@@ -213,13 +229,12 @@ export function PortalShell({
   // lead to the sign-in page instead; for now that page is not offered.
   //
   // R273 (the Owner, 2026-11-14: switching to «مؤطِّرة» opened the landing
-  // page) — only once the session has said who she is. The session turns
-  // `authenticated` before `/me` arrives, and in that gap no role is active,
-  // so every page looked refused and «الجدولة» sent her home.
-  const { me } = useSession();
+  // page) — only once the session has said who she is; see `leavesForHome`.
+  const { me, status } = useSession();
+  const leaving = leavesForHome(permitted, status, me);
   useEffect(() => {
-    if (!permitted && me !== null) window.location.replace('/');
-  }, [permitted, me]);
+    if (leaving) window.location.replace('/');
+  }, [leaving]);
 
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {

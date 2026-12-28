@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { setAnalyticsToken } from '../lib/analytics.js';
+import { errorFromResponse } from '../lib/api.js';
 import { fetchSiteConfig } from '../adapters/site-config.js';
 import {
   ACCESS_TTL_MS,
@@ -9,6 +10,7 @@ import {
   noteAccessTokenObtained,
   onAccessTokenRefreshed,
   refreshAccessToken,
+  renewSession,
 } from '../lib/token-refresh.js';
 
 /**
@@ -70,6 +72,13 @@ interface SessionState {
    */
   signInOffered: boolean | null;
   me: Me | null;
+  /**
+   * Why the session could not be established when the server did not answer the
+   * question (offline, `429`, `5xx`) — absent when it did. `status` is then
+   * `anonymous`, so the public pages read as they do for any visitor; a private
+   * page shows this failure instead of treating its reader as signed out.
+   */
+  failure?: unknown;
   accessToken: string | null;
   setAccessToken: (token: string | null) => void;
 }
@@ -95,6 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   }, [accessToken]);
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<SessionState['status']>('loading');
+  const [failure, setFailure] = useState<unknown>(null);
   const [signInOffered, setSignInOffered] = useState<boolean | null>(null);
 
   // R175 §2 — one public, anonymous read about the DEPLOYMENT (no cookie, no
@@ -127,20 +137,35 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
 
   useEffect(() => {
     let cancelled = false;
+    const withoutSession = (reason: unknown): void => {
+      if (cancelled) return;
+      setFailure(reason);
+      setStatus('anonymous');
+    };
     void (async () => {
       let token = accessToken;
       // No token in memory (fresh tab): try the refresh cookie before giving up.
-      token ??= await refreshAccessToken();
-      if (!token) {
-        if (!cancelled) setStatus('anonymous');
+      if (token === null) {
+        const renewed = await renewSession();
+        token = renewed.token;
+        if (token === null) {
+          withoutSession(renewed.refusal ? await sessionFailure(renewed.refusal) : renewed.unreachable);
+          return;
+        }
+      }
+      let response: Response;
+      try {
+        response = await fetchMe(token);
+      } catch (error) {
+        withoutSession(error);
         return;
       }
-      const response = await fetchMe(token);
       if (cancelled) return;
       if (!response.ok) {
-        setStatus('anonymous');
+        withoutSession(await sessionFailure(response));
         return;
       }
+      setFailure(null);
       setMe((await response.json()) as Me);
       if (token !== accessToken) setAccessToken(token);
       setStatus('authenticated');
@@ -180,8 +205,8 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   }, [status]);
 
   const value = useMemo<SessionState>(
-    () => ({ status, me, accessToken, setAccessToken, signInOffered }),
-    [status, me, accessToken, signInOffered],
+    () => ({ status, me, failure, accessToken, setAccessToken, signInOffered }),
+    [status, me, failure, accessToken, signInOffered],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
@@ -206,6 +231,16 @@ export async function fetchMe(token: string): Promise<Response> {
     response = await fetch('/api/v1/me', { headers: { Authorization: `Bearer ${token}` } });
   }
   return response;
+}
+
+/**
+ * The failure behind a refused session read, or `null` when the refusal IS the
+ * answer: a `4xx` other than `429` says there is no session here (R214).
+ */
+export async function sessionFailure(response: Response): Promise<unknown> {
+  if (response.status !== 429 && response.status < 500) return null;
+  // A clone: one in-flight refresh is shared, so its body may be read twice.
+  return errorFromResponse(response.clone());
 }
 
 export function useSession(): SessionState {

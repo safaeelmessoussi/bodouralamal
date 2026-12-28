@@ -95,30 +95,37 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     return api<T>(path, { ...options, limitRetries: limitRetries + 1 });
   }
   if (!response.ok) {
-    // The envelope is READ here but not interpreted (TD-3.8). Every non-2xx
-    // response carries one, and a screen that cannot see `code` or `details`
-    // can only say "something went wrong" — which is how a missing
-    // configuration row surfaced to an operator as "try again later", with the
-    // actual reason sitting unread in the body.
-    //
-    // Parsing is defensive: a proxy or a gateway can return a non-JSON error
-    // page, and failing to parse it must not replace the real status with a
-    // crash.
-    let envelope: ErrorEnvelope | null = null;
-    try {
-      const body: unknown = await response.json();
-      if (body && typeof body === 'object' && 'error' in body) {
-        envelope = (body as { error: ErrorEnvelope }).error;
-      }
-    } catch {
-      envelope = null;
-    }
-    throw new ApiError(response.status, envelope);
+    throw await errorFromResponse(response);
   }
   if (response.status === 204) return undefined as T;
   // R224 §4 — a public page in another language reads the stored texts in it.
   const parsed = (await response.json()) as T;
   return method === 'GET' ? translateDeep(parsed) : parsed;
+}
+
+/**
+ * A refused response as an `ApiError`, its envelope included.
+ *
+ * The envelope is READ here but not interpreted (TD-3.8). Every non-2xx
+ * response carries one, and a screen that cannot see `code` or `details` can
+ * only say "something went wrong" — which is how a missing configuration row
+ * surfaced to an operator as "try again later", with the actual reason sitting
+ * unread in the body.
+ *
+ * Parsing is defensive: a proxy or a gateway can return a non-JSON error page,
+ * and failing to parse it must not replace the real status with a crash.
+ */
+export async function errorFromResponse(response: Response): Promise<ApiError> {
+  let envelope: ErrorEnvelope | null = null;
+  try {
+    const body: unknown = await response.json();
+    if (body && typeof body === 'object' && 'error' in body) {
+      envelope = (body as { error: ErrorEnvelope }).error;
+    }
+  } catch {
+    envelope = null;
+  }
+  return new ApiError(response.status, envelope);
 }
 
 /** The TD-3.8 envelope's payload. */

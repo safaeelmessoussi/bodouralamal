@@ -54,7 +54,9 @@ import { counted } from '../lib/arabic-years.js';
 type Load<T> =
   | { kind: 'loading' }
   | { kind: 'ready'; data: T }
-  | { kind: 'error' };
+  // The failure itself, so the panel says which kind it was and quotes the
+  // server's reference; `retry` asks for the rows again.
+  | { kind: 'error'; error: unknown; retry: () => void };
 
 export function ResourcesPage(): ReactNode {
   // Read once at mount: this is a full page load, not client-side routing, so
@@ -244,23 +246,35 @@ function HistoryView({ tabs }: { tabs: ReactNode }): ReactNode {
 }
 
 /** The library's rows (`GET /library`), as the caller may see them. */
-function useLibraryEntries(accessToken: string | null, refresh = 0): Load<LibraryEntry[]> {
+function useLibraryRows(accessToken: string | null, refresh = 0): Load<LibraryEntry[]> {
   const [load, setLoad] = useState<Load<LibraryEntry[]>>({ kind: 'loading' });
-  useWarmPdfPreview(load.kind === 'ready' && load.data.some((e) => e.item.kind === 'pdf'));
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const rows = await fetchLibraryEntries(accessToken);
         if (!cancelled) setLoad({ kind: 'ready', data: withoutWaitingPages(rows) });
-      } catch {
-        if (!cancelled) setLoad({ kind: 'error' });
+      } catch (error) {
+        if (cancelled) return;
+        const retry = (): void => {
+          setLoad({ kind: 'loading' });
+          setAttempt((n) => n + 1);
+        };
+        setLoad({ kind: 'error', error, retry });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [accessToken, refresh]);
+  }, [accessToken, refresh, attempt]);
+  return load;
+}
+
+/** The same rows, for the views that open any PDF among them. */
+function useLibraryEntries(accessToken: string | null, refresh = 0): Load<LibraryEntry[]> {
+  const load = useLibraryRows(accessToken, refresh);
+  useWarmPdfPreview(load.kind === 'ready' && load.data.some((e) => e.item.kind === 'pdf'));
   return load;
 }
 
@@ -311,7 +325,7 @@ function GeneralView({
   return (
     <Shell title={t('content.title')} lede={null} tabs={tabs}>
       {load.kind === 'loading' ? <YearSkeletons /> : null}
-      {load.kind === 'error' ? <ErrorState /> : null}
+      {load.kind === 'error' ? <ErrorState error={load.error} onRetry={load.retry} /> : null}
       {load.kind === 'ready' ? (
         <SubjectLibrary
           entries={load.data}
@@ -381,7 +395,7 @@ function SurahView({
   return (
     <Shell title={t('content.title')} lede={null} tabs={tabs}>
       {load.kind === 'loading' ? <YearSkeletons /> : null}
-      {load.kind === 'error' ? <ErrorState /> : null}
+      {load.kind === 'error' ? <ErrorState error={load.error} onRetry={load.retry} /> : null}
       {load.kind === 'ready' ? (
         <SurahLibrary
           entries={load.data}
@@ -467,7 +481,7 @@ function LibraryView({
 }): ReactNode {
   const { accessToken } = useSession();
   const { activeChildId } = useActiveChild();
-  const [load, setLoad] = useState<Load<LibraryEntry[]>>({ kind: 'loading' });
+  const load = useLibraryRows(accessToken);
   const [filter, setFilter] = useState<LibraryFilter>({
     ...NO_FILTER,
     ...(initialLevel ? { shelfKey: initialLevel } : {}),
@@ -503,20 +517,6 @@ function LibraryView({
       cancelled = true;
     };
   }, []);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const rows = await fetchLibraryEntries(accessToken);
-        if (!cancelled) setLoad({ kind: 'ready', data: withoutWaitingPages(rows) });
-      } catch {
-        if (!cancelled) setLoad({ kind: 'error' });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken]);
   // R248 — a recording's page («صفحات المطبوع») is shown beside its recording
   // in «حسب السورة» and nowhere else.
   // R250 — a recording about a Surah is read in «حسب السورة», where its
@@ -776,7 +776,7 @@ function LibraryView({
         )}
       </div>
       {load.kind === 'loading' ? <YearSkeletons /> : null}
-      {load.kind === 'error' ? <ErrorState /> : null}
+      {load.kind === 'error' ? <ErrorState error={load.error} onRetry={load.retry} /> : null}
       {load.kind === 'ready' && entries.length === 0 ? <EmptyState /> : null}
       {load.kind === 'ready' && entries.length > 0 && tree.length === 0 ? (
         <NoResultsState onClear={() => setFilter(NO_FILTER)} />
