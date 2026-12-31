@@ -102,6 +102,8 @@ export interface ContentItem {
   session_ids?: string[];
   /** The first of those sessions' date, in the server's words («الاثنين 14 دجنبر 2026»). */
   session_date_label?: string | null;
+  /** Another recording of the same session starts from the same verse. */
+  verse_shared?: boolean;
 }
 
 export interface BranchGroup {
@@ -227,6 +229,7 @@ export async function fetchLibraryEntries(token: string | null = null): Promise<
       print_page: row.print_page ?? false,
       session_ids: row.session_ids ?? [],
       session_date_label: row.session_date_label ?? null,
+      verse_shared: row.verse_shared ?? false,
       display_order: row.display_order ?? null,
     };
     const shelves = row.whole_category
@@ -465,6 +468,8 @@ interface LibraryItemWire {
   pages_of?: PageOf[];
   session_ids?: string[];
   session_date_label?: string | null;
+  /** Another recording of the same session starts from the same verse. */
+  verse_shared?: boolean;
   /** R263 — absent from a server older than it. */
   print_page?: boolean;
 }
@@ -561,6 +566,7 @@ async function shelfOf(
       subject_name: row.subject_name,
       whole_category: row.whole_category,
       session_date_label: row.session_date_label ?? null,
+      verse_shared: row.verse_shared ?? false,
     });
   }
 

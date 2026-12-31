@@ -104,6 +104,8 @@ const ITEM_KEYS = [
   // R259 — the part of سورة البقرة, or null.
   "surah_part",
   "title",
+  // Another recording of the same session starts from the same verse.
+  "verse_shared",
   "visibility",
   // R167 §5 — addressed to every Level of its Category.
   "whole_category",

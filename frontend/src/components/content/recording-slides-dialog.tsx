@@ -36,10 +36,13 @@ const IMAGES = 'image/jpeg,image/png,image/webp';
  */
 export function RecordingSlidesDialog({
   recording,
+  name,
   token,
   onClose,
 }: {
   recording: SlidesRecording;
+  /** The recording's title as «مكتبة المحتوى» shows it. */
+  name: string;
   token: string | null;
   onClose: () => void;
 }): ReactNode {
@@ -96,7 +99,7 @@ export function RecordingSlidesDialog({
     >
       {guard.confirmation}
       <p className="field__hint">{t('content.slides.hint')}</p>
-      <p className="recording-slides__recording">{recording.title}</p>
+      <p className="recording-slides__recording">{name}</p>
       {error ? (
         <p className="field__error" role="alert">
           {error}

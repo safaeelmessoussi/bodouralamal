@@ -38,7 +38,7 @@ import { Feedback } from '../components/ui/feedback.js';
 import { Badge } from '../components/ui/badge.js';
 import { GLOBAL } from '../components/content/content-scope-fields.js';
 import { TitleNumbersFields } from '../components/content/title-numbers-fields.js';
-import { composeTitle, parseTitle, trailingDate, withSessionDate, type TitleNumbers } from '../lib/content-title.js';
+import { composeTitle, itemTitle, parseTitle, trailingDate, withSessionDate, type TitleNumbers } from '../lib/content-title.js';
 import { subjectWorksBySurah, surahChoices } from '../components/scheduling/surahs.js';
 import { partLabel, useSurahParts } from '../lib/surah-parts.js';
 import { SessionChoiceField } from '../components/content/session-choice-field.js';
@@ -398,7 +398,7 @@ function ContentEditDialog({
   );
 }
 
-interface LibraryRow {
+export interface LibraryRow {
   id: string;
   title: string;
   description: string | null;
@@ -443,6 +443,7 @@ interface LibraryRow {
   /** R247 — the class sessions it is attached to. */
   session_ids?: string[];
   session_date_label?: string | null;
+  verse_shared?: boolean;
 }
 
 /** R250 — a row as the shared previewer reads an item. */
@@ -459,7 +460,13 @@ function previewItem(row: LibraryRow): ContentItem {
     subject_name: row.subject_name,
     whole_category: row.whole_category,
     session_date_label: row.session_date_label ?? null,
+    verse_shared: row.verse_shared ?? false,
   };
+}
+
+/** A row's title as «المحتوى التعليمي» shows it: the verse or part, then the session's date. */
+export function rowTitle(row: LibraryRow): string {
+  return itemTitle(previewItem(row));
 }
 
 /** `null` branch is the Global scope (§4.9) and needs a value a `<select>` can
@@ -633,7 +640,7 @@ export function ContentPage({ portal }: { portal: 'admin' | 'teacher' }): ReactN
       // R250 — the title opens the item (the keyboard's way; a click on the row is the pointer's).
       cell: (r) => (
         <button type="button" className="admin-table__open" onClick={() => setPreviewing(r)}>
-          {r.title}
+          {rowTitle(r)}
         </button>
       ),
     },
@@ -955,6 +962,7 @@ export function ContentPage({ portal }: { portal: 'admin' | 'teacher' }): ReactN
       {slidesOf === null ? null : (
         <RecordingSlidesDialog
           recording={slidesOf}
+          name={rowTitle(slidesOf)}
           token={accessToken}
           onClose={() => {
             setSlidesOf(null);
@@ -982,7 +990,7 @@ export function ContentPage({ portal }: { portal: 'admin' | 'teacher' }): ReactN
       <ConfirmDialog
         open={deleting !== null}
         title={t('content.deleteTitle')}
-        body={t('content.deleteBody').replace('{title}', deleting?.title ?? '')}
+        body={t('content.deleteBody').replace('{title}', deleting ? rowTitle(deleting) : '')}
         confirmLabel={t('common.delete')}
         busy={busy}
         onConfirm={() => void confirmDelete()}

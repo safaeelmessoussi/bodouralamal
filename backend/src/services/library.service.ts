@@ -238,7 +238,16 @@ export interface LibraryItem {
   sessionIds: string[];
   /** The date of the first of those sessions, `YYYY-MM-DD`; `null` for none. */
   sessionDate: string | null;
+  /** Another recording of one of those sessions starts from the same verse:
+   *  a title naming the verse and the date must say its part too. */
+  verseShared: boolean;
 }
+
+/** «الآية 70» at the end of a description's line — what the browser's `itemTitle`
+ *  names a recording by, its digits written either way (`frontend/src/lib/content-title.ts`). */
+const VERSE_PATTERN = '(?n)(?:^|[[:space:]﴾»)])الآية[[:space:]]+([0-9]+)[[:space:]]*[.،]?[[:space:]]*$';
+/** 0–9 as a pasted verse may write them, read as Western digits (§6). */
+const ARABIC_INDIC_DIGITS = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
 
 /** Staff — Admin, Super Admin or Teacher — are the only ones §4.9 shows `hidden` to. */
 function isStaff(actor: LibraryActor): boolean {
@@ -587,7 +596,21 @@ export async function listLibrary(
                FROM "session_content" sc
                JOIN "session" se ON se."id" = sc."session_id" AND se."deleted_at" IS NULL
                WHERE sc."educational_content_id" = c."id" AND sc."deleted_at" IS NULL
-             )                           AS "sessionDate"
+             )                           AS "sessionDate",
+             (c."mime_type" ~ '^(audio|video)/' AND EXISTS (
+               SELECT 1
+               FROM "session_content" sc
+               JOIN "session" se ON se."id" = sc."session_id" AND se."deleted_at" IS NULL
+               JOIN "session_content" twin ON twin."session_id" = sc."session_id" AND twin."deleted_at" IS NULL
+                                          AND twin."educational_content_id" <> c."id"
+               JOIN "educational_content" other ON other."id" = twin."educational_content_id"
+                                               AND other."deleted_at" IS NULL
+                                               AND other."mime_type" ~ '^(audio|video)/'
+               WHERE sc."educational_content_id" = c."id" AND sc."deleted_at" IS NULL
+                 AND other."surah_id" IS NOT DISTINCT FROM c."surah_id"
+                 AND substring(translate(other."description", ${ARABIC_INDIC_DIGITS}::text, '0123456789') from ${VERSE_PATTERN}::text)
+                   = substring(translate(c."description", ${ARABIC_INDIC_DIGITS}::text, '0123456789') from ${VERSE_PATTERN}::text)
+             ))                          AS "verseShared"
       FROM "educational_content" c
       LEFT JOIN "quran_surah" q ON q."surah_id" = c."surah_id"
       JOIN "level" l          ON l."id"  = c."level_id"
