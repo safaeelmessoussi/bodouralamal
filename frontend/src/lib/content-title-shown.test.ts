@@ -61,6 +61,12 @@ describe('itemTitle', () => {
     expect(recording(cut, VERSE_53, DATE)).toBe(`تسجيل صوتي تفسير سورة المائدة من الآية 53 ${DATE}`);
   });
 
+  it('says its part too where another recording of the session starts from the same verse', () => {
+    const item = { title: cut, description: VERSE_53, kind: 'audio', session_date_label: DATE, verse_shared: true };
+    expect(itemTitle(item)).toBe(`تسجيل صوتي تفسير سورة المائدة من الآية 53 الجزء 1 ${DATE}`);
+    expect(itemTitle({ ...item, title: 'تسجيل صوتي تفسير سورة المائدة الحصة 5' })).toBe(`تسجيل صوتي تفسير سورة المائدة من الآية 53 ${DATE}`);
+  });
+
   it('names it by its part where the description says no verse', () => {
     expect(recording('تسجيل صوتي تفسير سورة المائدة الحصة 4 الجزء 7 الاثنين 9 نونبر 2026', null, 'الاثنين 9 نونبر 2026')).toBe(
       'تسجيل صوتي تفسير سورة المائدة الجزء 7 الاثنين 9 نونبر 2026',

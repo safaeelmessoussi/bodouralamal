@@ -1168,6 +1168,9 @@ export interface LibraryItemDto {
   /** The first of those sessions' date as a title says it («الاثنين 14 دجنبر
    *  2026»), for a title that does not hold it; `null` for none. */
   session_date_label: string | null;
+  /** Another recording of the same session starts from the same verse: the
+   *  title says its part too. */
+  verse_shared: boolean;
 }
 
 /**
@@ -1225,6 +1228,7 @@ export function libraryItemDto(row: {
   printPage?: boolean;
   sessionIds: string[];
   sessionDate?: string | null;
+  verseShared?: boolean;
 }): LibraryItemDto {
   return {
     id: row.id,
@@ -1280,6 +1284,7 @@ export function libraryItemDto(row: {
     print_page: row.printPage ?? false,
     session_ids: row.sessionIds,
     session_date_label: row.sessionDate ? arabicCalendarDate(row.sessionDate) : null,
+    verse_shared: row.verseShared ?? false,
   };
 }
 

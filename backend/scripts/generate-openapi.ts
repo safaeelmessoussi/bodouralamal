@@ -1294,7 +1294,7 @@ document.paths['/admin/course-schedules/{id}/sessions'].get.description +=
 document.paths['/library'].get.description +=
   ' **R250 — `?kind=pdf|audio|video|image|document`** narrows to what the screens call the file: `application/pdf`, `audio/*`, `video/*`, `image/*`, or any other type.';
 document.paths['/library'].get.description +=
-  ' **R247/R265 — slides:** an image carries `pages_of`, `[{ recording_id, position }]` — every live recording it is a page of (several since R265), with its place there, `[]` otherwise; every item carries `session_ids`, the live class sessions it is attached to (`[]` for none) — a session\'s images are the slides of its recordings; `session_date_label` is the first of those sessions\' date as a title says it («الاثنين 14 دجنبر 2026»), `null` for none.';
+  ' **R247/R265 — slides:** an image carries `pages_of`, `[{ recording_id, position }]` — every live recording it is a page of (several since R265), with its place there, `[]` otherwise; every item carries `session_ids`, the live class sessions it is attached to (`[]` for none) — a session\'s images are the slides of its recordings; `session_date_label` is the first of those sessions\' date as a title says it («الاثنين 14 دجنبر 2026»), `null` for none; `verse_shared` is `true` on a recording whose description ends with the same «الآية n» as another recording of the same session.';
 document.paths['/library'].get.description +=
   ' **R263 — `print_page`:** `true` on an image cut from a «مطبوع» (one page of it); a reader page shows such an image only beside a recording it is a page of (`pages_of`).';
 document.paths['/uploads/initiate'].post.description +=

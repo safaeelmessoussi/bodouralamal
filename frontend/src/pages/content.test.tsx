@@ -8,6 +8,7 @@ import { ApiError } from '../lib/api.js';
 import { ADMIN_MODULES } from '../lib/admin-modules.js';
 import { TEACHER_MODULES } from '../lib/teacher-modules.js';
 import { IMPLEMENTED_ADMIN_PATHS } from './admin/index.js';
+import { rowTitle, type LibraryRow } from './content.js';
 
 /**
  * The content upload surface (§4.9, §5.5, §5.6, TD-9).
@@ -170,5 +171,23 @@ describe('the navigation registries agree with the routers', () => {
     const module = TEACHER_MODULES.find((m) => m.path === '/teacher/content');
     expect(module?.status).toBe('ready');
     expect(module?.blockedReasonKey).toBeUndefined();
+  });
+});
+
+describe('the «العنوان» column of «مكتبة المحتوى»', () => {
+  const row = (over: Partial<LibraryRow>): LibraryRow =>
+    ({ id: 'r', title: '', description: null, mime_type: 'audio/mpeg', created_at: '2026-12-31T00:00:00.000Z', ...over }) as LibraryRow;
+
+  it('names a recording as «المحتوى التعليمي» does, not by its cut stored title', () => {
+    const description = '﴿لَتَجِدَنَّ أَشَدَّ النَّاسِ عَدَاوَةً لِّلَّذِينَ آمَنُوا الْيَهُودَ وَالَّذِينَ أَشْرَكُوا﴾ الآية 84';
+    const title = `تسجيل صوتي تفسير سورة المائدة الحصة 7 الجزء 1 ${description}`.slice(0, 120);
+    expect(rowTitle(row({ title, description, session_date_label: 'الاثنين 28 دجنبر 2026' }))).toBe(
+      'تسجيل صوتي تفسير سورة المائدة من الآية 84 الاثنين 28 دجنبر 2026',
+    );
+  });
+
+  it('leaves a file that is not a recording under its own title', () => {
+    const title = 'مطبوع تفسير سورة المائدة';
+    expect(rowTitle(row({ title, mime_type: 'application/pdf' }))).toBe(title);
   });
 });

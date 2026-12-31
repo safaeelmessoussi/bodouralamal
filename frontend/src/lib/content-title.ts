@@ -217,7 +217,8 @@ const PART_NUMBER = /(^| )الجزء \d+(?= |$)/;
  * «تسجيل صوتي تفسير سورة المائدة من الآية 53 الاثنين 14 دجنبر 2026»
  *
  * A recording is named by the verse it starts from (its description ends
- * «الآية 53»), else by its «الجزء n»; then its session's date. «الحصة n» says
+ * «الآية 53») — and its part, where another recording of the session starts
+ * from the same verse — else by its «الجزء n»; then its session's date. «الحصة n» says
  * which lesson only where no date does — a recording attached to no session —
  * or where there is nothing else to tell it by. Everything that is not a
  * recording reads `shownTitle`.
@@ -230,6 +231,7 @@ export function itemTitle(item: {
   description: string | null;
   kind: string;
   session_date_label?: string | null;
+  verse_shared?: boolean;
 }): string {
   const shown = shownTitle(item.title, item.description);
   if (item.kind !== 'audio' && item.kind !== 'video') return shown;
@@ -241,7 +243,9 @@ export function itemTitle(item: {
   const western = (item.description ?? '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   const verse = VERSE.exec(western)?.[1];
   if (verse !== undefined) {
-    const from = `من الآية ${verse}`;
+    // Two recordings of one session from one verse: the part tells them apart.
+    const part = item.verse_shared ? (PART_NUMBER.exec(name)?.[0].trim() ?? '') : '';
+    const from = [`من الآية ${verse}`, part].filter((piece) => piece !== '').join(' ');
     name = PART_NUMBER.test(name) ? name.replace(PART_NUMBER, `$1${from}`) : `${name} ${from}`;
   }
   const told = verse !== undefined || PART_NUMBER.test(name);

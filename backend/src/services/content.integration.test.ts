@@ -1684,6 +1684,18 @@ describe("R247 — a recording's slides", () => {
     // … and its date, for the recording's title.
     const { date } = await prisma.session.findUniqueOrThrow({ where: { id: sessionId }, select: { date: true } });
     expect(row(recording)?.sessionDate).toBe(date.toISOString().slice(0, 10));
+    // Two recordings of one session from one verse are told apart by their part.
+    const shared = async (first: string, second: string): Promise<(boolean | undefined)[]> => {
+      await prisma.educationalContent.update({ where: { id: recording }, data: { description: first } });
+      await prisma.educationalContent.update({ where: { id: other }, data: { description: second } });
+      const read = (await listLibrary(prisma, null, { levelId, pageSize: 100 })).data;
+      return [recording, other, handout].map((id) => read.find((r) => r.id === id)?.verseShared);
+    };
+    expect(await shared('﴿قُلْ﴾ الآية 70', '﴿قُلْ﴾ الآية 70')).toEqual([false, false, false]);
+    await prisma.sessionContent.create({ data: { sessionId, contentId: other } });
+    expect(await shared('﴿قُلْ﴾ الآية 70', '﴿قُلْ﴾ الآية 70')).toEqual([true, true, false]);
+    expect(await shared('﴿قُلْ﴾ الآية 70', '﴿لُعِنَ﴾ الآية 80')).toEqual([false, false, false]);
+    await prisma.sessionContent.deleteMany({ where: { contentId: other } });
 
     // A deleted recording has no pages any more; `[]` clears a list.
     await prisma.educationalContent.update({ where: { id: other }, data: { deletedAt: new Date() } });

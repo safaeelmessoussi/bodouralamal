@@ -697,3 +697,8 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - `itemTitle` (library rows, cards, preview, share, search): «… من الآية 53 الاثنين 14 دجنبر 2026» when the description ends «الآية n», else «الجزء n»; «الحصة n» only where no session date is known. Stored titles unchanged (order, edit form).
 - `GET /library` rows carry `session_date_label` (the first attached session's date), so titles already cut read whole with no data change; the upload form's title follows a session chosen last.
 - Verified: frontend 1783, tsc, lint, build; backend 406, tsc, lint; guards; OpenAPI; every recording on the live site read through the new rule (57 titles of recordings attached to a session, all dated). Integration (`library.http`, `content`) in CI: its image does not build in the cloud container.
+
+## 2026-12-31 — «مكتبة المحتوى»: the «العنوان» column reads the same title (Owner)
+- The table, its delete confirmation and «صفحات المطبوع» name a recording through `itemTitle`, as «المحتوى التعليمي» does; the edit form keeps the stored title, which its number fields are read from.
+- Two recordings of one session from one verse (`verse_shared` on `GET /library`) say their part too: «من الآية 70 الجزء 2 الاثنين 21 دجنبر 2026».
+- Verified: frontend tests, backend tests, tsc, lint, build; guards; OpenAPI. Integration in CI.
