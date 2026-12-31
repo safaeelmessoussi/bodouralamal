@@ -1694,6 +1694,7 @@ describe("R247 — a recording's slides", () => {
     expect(await shared('﴿قُلْ﴾ الآية 70', '﴿قُلْ﴾ الآية 70')).toEqual([false, false, false]);
     await prisma.sessionContent.create({ data: { sessionId, contentId: other } });
     expect(await shared('﴿قُلْ﴾ الآية 70', '﴿قُلْ﴾ الآية 70')).toEqual([true, true, false]);
+    expect(await shared('﴿قُلْ﴾ الآية 70', '﴿قُلْ﴾ الآية ٧٠')).toEqual([true, true, false]);
     expect(await shared('﴿قُلْ﴾ الآية 70', '﴿لُعِنَ﴾ الآية 80')).toEqual([false, false, false]);
     await prisma.sessionContent.deleteMany({ where: { contentId: other } });
 

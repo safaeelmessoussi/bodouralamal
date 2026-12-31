@@ -244,7 +244,7 @@ export interface LibraryItem {
 }
 
 /** «الآية 70» at the end of a description's line — what the browser's `itemTitle`
- *  names a recording by (`frontend/src/lib/content-title.ts`). */
+ *  names a recording by, its digits written either way (`frontend/src/lib/content-title.ts`). */
 const VERSE_PATTERN = '(?n)(?:^|[[:space:]﴾»)])الآية[[:space:]]+([0-9]+)[[:space:]]*[.،]?[[:space:]]*$';
 
 /** Staff — Admin, Super Admin or Teacher — are the only ones §4.9 shows `hidden` to. */
@@ -606,7 +606,8 @@ export async function listLibrary(
                                                AND other."mime_type" ~ '^(audio|video)/'
                WHERE sc."educational_content_id" = c."id" AND sc."deleted_at" IS NULL
                  AND other."surah_id" IS NOT DISTINCT FROM c."surah_id"
-                 AND substring(other."description" from ${VERSE_PATTERN}::text) = substring(c."description" from ${VERSE_PATTERN}::text)
+                 AND substring(translate(other."description", '٠١٢٣٤٥٦٧٨٩', '0123456789') from ${VERSE_PATTERN}::text)
+                   = substring(translate(c."description", '٠١٢٣٤٥٦٧٨٩', '0123456789') from ${VERSE_PATTERN}::text)
              ))                          AS "verseShared"
       FROM "educational_content" c
       LEFT JOIN "quran_surah" q ON q."surah_id" = c."surah_id"
