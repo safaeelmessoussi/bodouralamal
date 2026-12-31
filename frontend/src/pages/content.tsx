@@ -458,6 +458,7 @@ function previewItem(row: LibraryRow): ContentItem {
     teacher_display_name: row.author_name ?? null,
     subject_name: row.subject_name,
     whole_category: row.whole_category,
+    session_date_label: row.session_date_label ?? null,
   };
 }
 

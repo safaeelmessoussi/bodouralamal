@@ -560,6 +560,7 @@ async function shelfOf(
       author_id: row.author_id ?? null,
       subject_name: row.subject_name,
       whole_category: row.whole_category,
+      session_date_label: row.session_date_label ?? null,
     });
   }
 
