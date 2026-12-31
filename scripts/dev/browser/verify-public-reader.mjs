@@ -216,7 +216,7 @@ try {
     await open(shelf(id));
     await waitFor("!!document.querySelector('dialog[open] .preview__actions button')");
     const at = await landing();
-    check(`${label}: its link opens its Surah's page, the recording marked`, at.surah === String(sp.surah) && (at.tab ?? '').includes('تفسير') && at.focused === sp.lessonTitle && at.dialog, JSON.stringify(at));
+    check(`${label}: its link opens its Surah's page, the recording marked, its session's date in its title`, at.surah === String(sp.surah) && (at.tab ?? '').includes('تفسير') && at.focused === sp.lessonShown && at.dialog, JSON.stringify(at));
   }
   // R280 — «مشاركة»: `?item=` shows the recording on its Surah's page — the
   // section and its (closed by default) year open, in view, marked for a few

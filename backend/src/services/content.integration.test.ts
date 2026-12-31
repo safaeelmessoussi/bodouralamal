@@ -29,6 +29,7 @@ import {
 
 import { loadConfig } from "../lib/config.js";
 import { buildStorageKey, quarantineKeyFor, storageCoordinateId } from "../lib/file-types.js";
+import { arabicCalendarDate } from "../lib/item-title.js";
 import {
   BUCKETS,
   putObjectStream,
@@ -1678,8 +1679,11 @@ describe("R247 — a recording's slides", () => {
       { recording_id: recording, position: 1 },
       { recording_id: other, position: 0 },
     ]);
-    expect(row(handout)).toMatchObject({ pagesOf: [], sessionIds: [] });
+    expect(row(handout)).toMatchObject({ pagesOf: [], sessionIds: [], sessionDate: null });
     expect(row(recording)?.sessionIds).toEqual([sessionId]);
+    // … and its date, for the recording's title.
+    const { date } = await prisma.session.findUniqueOrThrow({ where: { id: sessionId }, select: { date: true } });
+    expect(row(recording)?.sessionDate).toBe(date.toISOString().slice(0, 10));
 
     // A deleted recording has no pages any more; `[]` clears a list.
     await prisma.educationalContent.update({ where: { id: other }, data: { deletedAt: new Date() } });
@@ -1952,6 +1956,8 @@ describe("the presigned GET mint (TD-3.5, TD-12)", () => {
             lessonYear: (await prisma.academicYear.findUniqueOrThrow({ where: { id: academicYearId } })).label,
             pageTitles: [`${TAG} image`, `${TAG} الحصة page`],
             lessonTitle: `${TAG} الحصة lesson`,
+            // Attached to a session: shown with that session's date.
+            lessonShown: `${TAG} الحصة lesson ${arabicCalendarDate(session.date.toISOString().slice(0, 10))}`,
             lesson: surahItems['lesson'],
             page: surahItems['page'],
             // R280 — a shared link to the earlier year's recording (its year closed by default).

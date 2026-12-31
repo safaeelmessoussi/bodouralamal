@@ -691,3 +691,9 @@ Format, one entry per pushed commit set: `## YYYY-MM-DD — <title>` then ≤6 l
 - `fetchAllLibraryRows`: a page met by a `5xx` or a dropped connection is asked again (1 s, then 3 s) before the read fails; a refusal is not retried.
 - The 10-page ceiling is gone: it dropped every item past the 1,000th silently (800 on Production today). The read follows `meta.total` to the end.
 - Verified: frontend tests, tsc, lint, build.
+
+## 2026-12-31 — A recording's title: its verse or part, then its session's date (Owner)
+- Cause: `composeTitle`/`withSessionDate` cut at 120 characters from the end, so a verse as the description pushed the session's date out of the stored title. The date is now kept and the text before it gives way.
+- `itemTitle` (library rows, cards, preview, share, search): «… من الآية 53 الاثنين 14 دجنبر 2026» when the description ends «الآية n», else «الجزء n»; «الحصة n» only where no session date is known. Stored titles unchanged (order, edit form).
+- `GET /library` rows carry `session_date_label` (the first attached session's date), so titles already cut read whole with no data change; the upload form's title follows a session chosen last.
+- Verified: frontend 1783, tsc, lint, build; backend 406, tsc, lint; guards; OpenAPI; every recording on the live site read through the new rule (57 titles of recordings attached to a session, all dated). Integration (`library.http`, `content`) in CI: its image does not build in the cloud container.
