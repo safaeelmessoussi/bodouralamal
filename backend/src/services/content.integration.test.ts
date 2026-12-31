@@ -29,6 +29,7 @@ import {
 
 import { loadConfig } from "../lib/config.js";
 import { buildStorageKey, quarantineKeyFor, storageCoordinateId } from "../lib/file-types.js";
+import { arabicCalendarDate } from "../lib/item-title.js";
 import {
   BUCKETS,
   putObjectStream,
@@ -1955,6 +1956,8 @@ describe("the presigned GET mint (TD-3.5, TD-12)", () => {
             lessonYear: (await prisma.academicYear.findUniqueOrThrow({ where: { id: academicYearId } })).label,
             pageTitles: [`${TAG} image`, `${TAG} الحصة page`],
             lessonTitle: `${TAG} الحصة lesson`,
+            // Attached to a session: shown with that session's date.
+            lessonShown: `${TAG} الحصة lesson ${arabicCalendarDate(session.date.toISOString().slice(0, 10))}`,
             lesson: surahItems['lesson'],
             page: surahItems['page'],
             // R280 — a shared link to the earlier year's recording (its year closed by default).
