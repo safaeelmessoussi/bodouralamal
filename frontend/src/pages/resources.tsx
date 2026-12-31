@@ -23,6 +23,7 @@ import { Icon } from '../components/ui/icon.js';
 import { levelLabel } from '../components/scope/level-select.js';
 import { t } from '../i18n/index.js';
 import { counted } from '../lib/arabic-years.js';
+import { itemTitle } from '../lib/content-title.js';
 
 /**
  * `/resources` — the educational library (§5.2, §4.9).
@@ -456,7 +457,7 @@ function matchesFilter(e: LibraryEntry, filter: LibraryFilter, ignored: readonly
     (!on('subjectId') || (e.subject_id || NO_SUBJECT) === filter.subjectId) &&
     (!on('surahId') || String(e.surah_id ?? '') === filter.surahId) &&
     (!on('kind') || e.item.kind === filter.kind) &&
-    (q === '' || normalizeArabic(e.item.title).includes(q) || normalizeArabic(e.item.description ?? '').includes(q))
+    (q === '' || normalizeArabic(e.item.title).includes(q) || normalizeArabic(itemTitle(e.item)).includes(q) || normalizeArabic(e.item.description ?? '').includes(q))
   );
 }
 

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 
 import { fetchContentUrl, isPage, pagePosition, type ContentItem } from '../../adapters/content.js';
 import { t } from '../../i18n/index.js';
-import { shownTitle } from '../../lib/content-title.js';
+import { itemTitle } from '../../lib/content-title.js';
 import { revealItem } from '../../lib/reveal-item.js';
 import { Details } from '../history/humanity-details.js';
 import { HumanityDiagram } from '../history/humanity-diagram.js';
@@ -641,7 +641,7 @@ export function AudioTrack({
 }): ReactNode {
   const direct = item.stream_url ?? null;
   // R280 — the description is shown under it: the title without it.
-  const title = shownTitle(item.title, item.description);
+  const title = itemTitle(item);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'missing'>(direct ? 'ready' : 'idle');
   const [url, setUrl] = useState<string | null>(direct);
   const audioRef = useRef<HTMLAudioElement | null>(null);

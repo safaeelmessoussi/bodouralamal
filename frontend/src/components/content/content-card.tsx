@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { ContentItem } from '../../adapters/content.js';
 import { t, tList } from '../../i18n/index.js';
-import { shownTitle } from '../../lib/content-title.js';
+import { itemTitle } from '../../lib/content-title.js';
 import { formatDate } from '../../lib/format-date.js';
 import { Icon, type IconName } from '../ui/icon.js';
 import { ShareButton } from './share-button.js';
@@ -52,7 +52,7 @@ export function ContentCard({
         </span>
 
         <span className="content-card__body">
-          <span className="content-card__title">{shownTitle(item.title, item.description)}</span>
+          <span className="content-card__title">{itemTitle(item)}</span>
 
           {item.description ? (
             <span className="content-card__description">{item.description}</span>
@@ -82,7 +82,7 @@ export function ContentCard({
         <span className="visually-hidden">{t('content.openItem')}</span>
       </button>
       {shareHref ? (
-        <ShareButton href={shareHref} title={shownTitle(item.title, item.description)} className="content-card__share" labelled={false} />
+        <ShareButton href={shareHref} title={itemTitle(item)} className="content-card__share" labelled={false} />
       ) : null}
     </li>
   );

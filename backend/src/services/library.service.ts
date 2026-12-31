@@ -236,6 +236,8 @@ export interface LibraryItem {
   /** R247 — the live sessions it is attached to (a session's images are the
    *  slides of its recordings). */
   sessionIds: string[];
+  /** The date of the first of those sessions, `YYYY-MM-DD`; `null` for none. */
+  sessionDate: string | null;
 }
 
 /** Staff — Admin, Super Admin or Teacher — are the only ones §4.9 shows `hidden` to. */
@@ -579,7 +581,13 @@ export async function listLibrary(
                FROM "session_content" sc
                JOIN "session" se ON se."id" = sc."session_id" AND se."deleted_at" IS NULL
                WHERE sc."educational_content_id" = c."id" AND sc."deleted_at" IS NULL
-             ), '[]'::json)              AS "sessionIds"
+             ), '[]'::json)              AS "sessionIds",
+             (
+               SELECT to_char(MIN(se."date"), 'YYYY-MM-DD')
+               FROM "session_content" sc
+               JOIN "session" se ON se."id" = sc."session_id" AND se."deleted_at" IS NULL
+               WHERE sc."educational_content_id" = c."id" AND sc."deleted_at" IS NULL
+             )                           AS "sessionDate"
       FROM "educational_content" c
       LEFT JOIN "quran_surah" q ON q."surah_id" = c."surah_id"
       JOIN "level" l          ON l."id"  = c."level_id"

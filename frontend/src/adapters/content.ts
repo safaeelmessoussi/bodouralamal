@@ -100,6 +100,8 @@ export interface ContentItem {
   /** R247 — the class sessions it is attached to; a session's images are
    *  the slides of its recordings. */
   session_ids?: string[];
+  /** The first of those sessions' date, in the server's words («الاثنين 14 دجنبر 2026»). */
+  session_date_label?: string | null;
 }
 
 export interface BranchGroup {
@@ -224,6 +226,7 @@ export async function fetchLibraryEntries(token: string | null = null): Promise<
       pages_of: row.pages_of ?? [],
       print_page: row.print_page ?? false,
       session_ids: row.session_ids ?? [],
+      session_date_label: row.session_date_label ?? null,
       display_order: row.display_order ?? null,
     };
     const shelves = row.whole_category
@@ -461,6 +464,7 @@ interface LibraryItemWire {
   /** R247/R265 — absent from a server older than it. */
   pages_of?: PageOf[];
   session_ids?: string[];
+  session_date_label?: string | null;
   /** R263 — absent from a server older than it. */
   print_page?: boolean;
 }

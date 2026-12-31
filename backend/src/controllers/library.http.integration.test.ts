@@ -87,6 +87,8 @@ const ITEM_KEYS = [
   // R263 — an image cut from a «مطبوع».
   "print_page",
   // R247 — the live sessions it is attached to (a session's images are its recordings' pages).
+  // The date of the first of them, as a title says it.
+  "session_date_label",
   "session_ids",
   "size_bytes",
   // R223 — a public audio's stable address; `null` for everything else.

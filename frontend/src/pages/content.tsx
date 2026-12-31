@@ -189,7 +189,8 @@ function ContentEditDialog({
       ? null
       : (surahChoices(facts, [form.levelId, ...form.additionalLevelIds]).find((s) => s.id === id)?.name ??
         (id === row.surah_id ? (row.surah_name ?? null) : null));
-  // R265 — a rebuilt title keeps the session date it ends with.
+  // R265 — a rebuilt title keeps the session date it ends with; one that lost
+  // it to a long description takes its session's again.
   const rebuild = (next: TitleNumbers, f: typeof form): string =>
     composeTitle({
       numbers: next,
@@ -197,7 +198,7 @@ function ContentEditDialog({
       surahName: surahNameOf(f.surahId),
       surahPartLabel: partLabel(baqaraParts, f.surahId === 2 ? f.surahPart : null),
       description: f.description,
-      sessionDate: trailingDate(f.title),
+      sessionDate: trailingDate(f.title) || (f.sessionId === pristine.sessionId ? (row.session_date_label ?? '') : ''),
     });
   const error = form.title.trim() === '' ? t('common.required') : null;
   const branchError = !mayAssignGlobal && form.branchIds.length === 0 ? t('common.required') : null;
@@ -441,6 +442,7 @@ interface LibraryRow {
   surah_part?: number | null;
   /** R247 — the class sessions it is attached to. */
   session_ids?: string[];
+  session_date_label?: string | null;
 }
 
 /** R250 — a row as the shared previewer reads an item. */

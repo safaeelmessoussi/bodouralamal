@@ -26,7 +26,7 @@
  */
 
 import { publicDisplayName } from '../lib/display-name.js';
-import { honoured } from '../lib/item-title.js';
+import { arabicCalendarDate, honoured } from '../lib/item-title.js';
 import type { LegalConsentTextRow } from '../services/legal-consent-text.service.js';
 import type { LegalDocumentRow } from '../services/legal-document.service.js';
 import type { Prisma } from "../generated/prisma/client.js";
@@ -1165,6 +1165,9 @@ export interface LibraryItemDto {
   /** R247 — the live class sessions this item is attached to: a session's
    *  images are the slides of its recordings. `[]` for none. */
   session_ids: string[];
+  /** The first of those sessions' date as a title says it («الاثنين 14 دجنبر
+   *  2026»), for a title that does not hold it; `null` for none. */
+  session_date_label: string | null;
 }
 
 /**
@@ -1221,6 +1224,7 @@ export function libraryItemDto(row: {
   pagesOf?: { recording_id: string; position: number }[];
   printPage?: boolean;
   sessionIds: string[];
+  sessionDate?: string | null;
 }): LibraryItemDto {
   return {
     id: row.id,
@@ -1275,6 +1279,7 @@ export function libraryItemDto(row: {
     pages_of: row.pagesOf ?? [],
     print_page: row.printPage ?? false,
     session_ids: row.sessionIds,
+    session_date_label: row.sessionDate ? arabicCalendarDate(row.sessionDate) : null,
   };
 }
 
